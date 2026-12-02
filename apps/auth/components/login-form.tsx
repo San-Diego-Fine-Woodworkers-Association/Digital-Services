@@ -1,15 +1,24 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { Button, Card, CardContent, FieldGroup, Notification } from "@sdwa/components";
+import {
+  Button,
+  Card,
+  CardContent,
+  FieldGroup,
+  Link as ExternalLink,
+  Notification,
+} from "@sdwa/components";
 
 import { authClient } from "@/lib/auth-client";
 
 type Mode = "credentials" | "magic_link_pending";
 
 const VOLUNTEER_DOMAIN = "@sdfwa.org";
+const PROCLASS_LOGIN_URL = "https://reg130.imperisoft.com/sdfwa/Login/Registration.aspx";
 const POLL_INTERVAL_MS = 2_000;
 const POLL_TIMEOUT_MS = 10 * 60 * 1000;
 
@@ -103,9 +112,27 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                   San Diego Fine Woodworkers
                 </h1>
                 <h1 className="text-4xl font-bold mb-2">Sign In</h1>
-                <p className="text-muted-foreground text-balance text">
-                  Use your ProClass username or email and Member ID, or @sdfwa.org volunteer email.
+              </div>
+
+              <div className="flex flex-col gap-3 rounded-md border bg-muted/40 p-4 text-sm">
+                <p className="font-medium">
+                  Signing up for classes or shop slots, renewing your
+                  membership, or paying an invoice?
                 </p>
+                <ExternalLink
+                  href={PROCLASS_LOGIN_URL}
+                  variant="secondary"
+                  className="w-full gap-1"
+                >
+                  Sign in to ProClass
+                  <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+                </ExternalLink>
+              </div>
+
+              <div className="flex items-center gap-3 text-muted-foreground text-xs uppercase tracking-wide">
+                <span className="h-px flex-1 bg-border" />
+                or sign in to sdfwa.org
+                <span className="h-px flex-1 bg-border" />
               </div>
 
               {error && (
@@ -195,7 +222,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                       className="w-full"
                       isDisabled={submitting}
                     >
-                      {submitting ? "Signing in…" : "Sign In"}
+                      {submitting ? "Signing in…" : "Sign in to SDFWA.org"}
                     </Button>
                   </div>
                   <div className="flex flex-col items-center gap-4 text-muted-foreground">
