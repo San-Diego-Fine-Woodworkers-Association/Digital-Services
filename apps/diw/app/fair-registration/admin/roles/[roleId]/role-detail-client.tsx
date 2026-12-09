@@ -26,6 +26,7 @@ import {
 } from "@sdfwa/ui/components/alert-dialog";
 import { updateRole, deleteSlot, addSlot } from "@/lib/actions/admin";
 import { SlotGenerator } from "@/components/slot-generator";
+import { formatFairDate, formatSlotTime } from "@/lib/fair-time";
 
 interface Slot {
 	id: string;
@@ -42,12 +43,8 @@ interface Role {
 	slots: Slot[];
 }
 
-function formatTime(d: Date | string) {
-	return new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
 function formatDate(d: string) {
-	return new Date(d + "T12:00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+	return formatFairDate(d, { weekday: "short", month: "short", day: "numeric" });
 }
 
 export function RoleDetailClient({ role, fairStartDate, fairEndDate, fairClosedDates }: { role: Role; fairStartDate: string; fairEndDate: string; fairClosedDates: string[] }) {
@@ -292,7 +289,7 @@ export function RoleDetailClient({ role, fairStartDate, fairEndDate, fairClosedD
 							{sortedSlots.map((slot) => (
 								<tr key={slot.id} className="border-b last:border-b-0">
 									<td className="px-3 py-2 font-medium">{formatDate(slot.date)}</td>
-									<td className="px-3 py-2">{formatTime(slot.startTime)} – {formatTime(slot.endTime)}</td>
+									<td className="px-3 py-2">{formatSlotTime(slot.startTime)} – {formatSlotTime(slot.endTime)}</td>
 									<td className="px-3 py-2">{slot.numberOfVolunteers}</td>
 									<td className="px-3 py-2 text-right">
 										<Button

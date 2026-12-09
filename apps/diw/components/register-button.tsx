@@ -22,6 +22,7 @@ import {
 import { toast } from "@sdfwa/ui/components/sonner";
 import { cancelRegistration } from "@/lib/actions/registration";
 import { useAppConfig } from "@/lib/app-config";
+import { formatFairDate, formatSlotTime } from "@/lib/fair-time";
 
 interface RegisterButtonProps {
 	slotId: string;
@@ -38,12 +39,8 @@ interface RegisterButtonProps {
 	onRegisterClick: () => void;
 }
 
-function formatTime(d: Date | string) {
-	return new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
 function formatDate(d: string) {
-	return new Date(d + "T12:00:00").toLocaleDateString([], {
+	return formatFairDate(d, {
 		weekday: "long",
 		month: "long",
 		day: "numeric",
@@ -69,7 +66,7 @@ export function RegisterButton({
 	const [cancelling, setCancelling] = useState(false);
 	const [cancelOpen, setCancelOpen] = useState(false);
 
-	const slotLabel = `${roleName} on ${formatDate(date)}, ${formatTime(startTime)} – ${formatTime(endTime)}`;
+	const slotLabel = `${roleName} on ${formatDate(date)}, ${formatSlotTime(startTime)} – ${formatSlotTime(endTime)}`;
 
 	async function handleCancel() {
 		if (!registrationId) return;

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Settings, Users, ClipboardList, CalendarDays } from "lucide-react";
 import { Skeleton } from "@sdfwa/ui/components/skeleton";
 import { getActiveFair, getRolesWithSlots } from "@/lib/actions/fair";
+import { formatFairDate } from "@/lib/fair-time";
 import { AdminLayoutClient } from "./admin-layout-client";
 
 const adminNavItems = [
@@ -59,7 +60,7 @@ async function DashboardStats() {
 				<p className="text-sm text-muted-foreground">Fair</p>
 				<p className="text-xl font-semibold">{fair.name}</p>
 				<p className="text-sm text-muted-foreground mt-1">
-					{new Date(fair.startDate + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" })} – {new Date(fair.endDate + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}
+					{formatFairDate(fair.startDate, { month: "short", day: "numeric" })} – {formatFairDate(fair.endDate, { month: "short", day: "numeric", year: "numeric" })}
 					{fair.closedDates.length > 0 && ` (${fair.closedDates.length} closed)`}
 				</p>
 			</div>

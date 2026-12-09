@@ -4,6 +4,7 @@ import { eq, and, notInArray, inArray } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { db, fairDetailsTable, rolesTable, slotsTable, registrationsTable } from "../db";
 import { requireAdmin } from "../auth/session";
+import { formatSlotTime, getDatesInRange, toSlotTime } from "../fair-time";
 
 // Fair actions
 
@@ -31,16 +32,7 @@ export async function updateFair(
 			const newEnd = data.endDate ?? fair.endDate;
 			const newClosed = new Set(data.closedDates ?? fair.closedDates);
 
-			const newOpenDates = new Set<string>();
-			const current = new Date(newStart + "T12:00:00");
-			const end = new Date(newEnd + "T12:00:00");
-			while (current <= end) {
-				const dateStr = current.toISOString().split("T")[0]!;
-				if (!newClosed.has(dateStr)) {
-					newOpenDates.add(dateStr);
-				}
-				current.setDate(current.getDate() + 1);
-			}
+			const newOpenDates = getDatesInRange(newStart, newEnd).filter((d) => !newClosed.has(d));
 
 			// Find all roles for this fair, then delete slots+registrations on removed dates
 			const roles = await db.query.rolesTable.findMany({
@@ -53,7 +45,7 @@ export async function updateFair(
 				const slotsToRemove = await db.query.slotsTable.findMany({
 					where: and(
 						inArray(slotsTable.roleId, roleIds),
-						notInArray(slotsTable.date, Array.from(newOpenDates))
+						notInArray(slotsTable.date, newOpenDates)
 					),
 				});
 
@@ -121,8 +113,8 @@ export async function generateSlots(
 			slots.push({
 				roleId,
 				date,
-				startTime: new Date(`${date}T${range.startTime}`),
-				endTime: new Date(`${date}T${range.endTime}`),
+				startTime: toSlotTime(date, range.startTime),
+				endTime: toSlotTime(date, range.endTime),
 				numberOfVolunteers: data.numberOfVolunteers,
 			});
 		}
@@ -144,8 +136,8 @@ export async function addSlot(
 	await db.insert(slotsTable).values({
 		roleId,
 		date: data.date,
-		startTime: new Date(`${data.date}T${data.startTime}`),
-		endTime: new Date(`${data.date}T${data.endTime}`),
+		startTime: toSlotTime(data.date, data.startTime),
+		endTime: toSlotTime(data.date, data.endTime),
 		numberOfVolunteers: data.numberOfVolunteers,
 	});
 	updateTag("roles");
@@ -269,7 +261,7 @@ export async function adminCreateRegistration(
 			const roleName = overlapping.slot.role?.name || "another role";
 			return {
 				success: false,
-				error: `Conflicts with existing registration for "${roleName}" (${new Date(overlapping.slot.startTime).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} – ${new Date(overlapping.slot.endTime).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}).`,
+				error: `Conflicts with existing registration for "${roleName}" (${formatSlotTime(overlapping.slot.startTime)} – ${formatSlotTime(overlapping.slot.endTime)}).`,
 			};
 		}
 

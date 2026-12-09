@@ -13,6 +13,7 @@ import { RegisterButton } from "@/components/register-button";
 import { useSwipe } from "@/hooks/use-swipe";
 import { registerForSlot } from "@/lib/actions/registration";
 import { confirmContactDetails } from "@/lib/actions/contact";
+import { formatFairDate, formatSlotTime, getFairToday } from "@/lib/fair-time";
 
 interface Registration {
 	id: string;
@@ -79,15 +80,8 @@ function getWeekStart(date: Date): Date {
 	return d;
 }
 
-function formatTime(dateStr: Date | string) {
-	return new Date(dateStr).toLocaleTimeString([], {
-		hour: "numeric",
-		minute: "2-digit",
-	});
-}
-
 function formatLongDate(dateStr: string) {
-	return new Date(dateStr + "T12:00:00").toLocaleDateString([], {
+	return formatFairDate(dateStr, {
 		weekday: "long",
 		month: "long",
 		day: "numeric",
@@ -115,7 +109,7 @@ function getConflictReason(
 		const slotEnd = new Date(slot.endTime).getTime();
 		if (existStart < slotEnd && existEnd > slotStart) {
 			const roleName = existing.role?.name || "another role";
-			return `Conflicts with "${roleName}" (${formatTime(existing.startTime)} – ${formatTime(existing.endTime)})`;
+			return `Conflicts with "${roleName}" (${formatSlotTime(existing.startTime)} – ${formatSlotTime(existing.endTime)})`;
 		}
 	}
 	return null;
@@ -239,8 +233,7 @@ export function FairRegistrationClient({
 	const fairEnd = useMemo(() => new Date(fairEndDate + "T23:59:59"), [fairEndDate]);
 
 	const [weekStart, setWeekStart] = useState(() => {
-		const today = new Date();
-		today.setHours(0, 0, 0, 0);
+		const today = new Date(getFairToday() + "T00:00:00");
 		const fs = new Date(fairStartDate + "T00:00:00");
 		return getWeekStart(today > fs ? today : fs);
 	});
@@ -325,9 +318,7 @@ export function FairRegistrationClient({
 	);
 
 	const [carouselIndex, setCarouselIndex] = useState(() => {
-		const today = new Date();
-		today.setHours(0, 0, 0, 0);
-		const todayStr = toDateString(today);
+		const todayStr = getFairToday();
 		const idx = allFairDates.findIndex((d) => d.dateStr >= todayStr);
 		return idx >= 0 ? idx : 0;
 	});
@@ -486,7 +477,7 @@ export function FairRegistrationClient({
 				<div>
 					<div className="font-semibold text-sm leading-snug">{role.name}</div>
 					<div className="text-xs text-muted-foreground mt-0.5">
-						{formatTime(slot.startTime)} – {formatTime(slot.endTime)}
+						{formatSlotTime(slot.startTime)} – {formatSlotTime(slot.endTime)}
 					</div>
 					{!isRegistered && spotsLeft === 1 && (
 						<div className="text-xs text-yellow-600 font-medium mt-1">⚠ 1 spot left</div>

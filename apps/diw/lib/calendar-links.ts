@@ -2,6 +2,8 @@
  * Generates Google Calendar and iCal (.ics) links for a volunteer shift.
  */
 
+import { slotTimeToInstant } from "./fair-time";
+
 interface CalendarEventInput {
 	title: string;
 	date: string; // YYYY-MM-DD
@@ -25,8 +27,8 @@ function toUTCString(d: Date): string {
 }
 
 export function getGoogleCalendarUrl(event: CalendarEventInput): string {
-	const start = toUTCString(new Date(event.startTime));
-	const end = toUTCString(new Date(event.endTime));
+	const start = toUTCString(slotTimeToInstant(event.startTime));
+	const end = toUTCString(slotTimeToInstant(event.endTime));
 	const params = new URLSearchParams({
 		action: "TEMPLATE",
 		text: event.title,
@@ -39,8 +41,8 @@ export function getGoogleCalendarUrl(event: CalendarEventInput): string {
 }
 
 export function downloadIcsFile(event: CalendarEventInput): void {
-	const start = toUTCString(new Date(event.startTime));
-	const end = toUTCString(new Date(event.endTime));
+	const start = toUTCString(slotTimeToInstant(event.startTime));
+	const end = toUTCString(slotTimeToInstant(event.endTime));
 	const now = toUTCString(new Date());
 	const uid = `${event.date}-${start}-${Math.random().toString(36).slice(2)}@sdfwa`;
 

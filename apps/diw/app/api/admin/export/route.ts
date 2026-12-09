@@ -1,10 +1,7 @@
 import { requireAdmin } from "@/lib/auth/session";
 import { getActiveFair } from "@/lib/actions/fair";
 import { getAllRegistrations } from "@/lib/queries/admin";
-
-function formatTime(d: Date | string) {
-	return new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
+import { formatSlotTime } from "@/lib/fair-time";
 
 function escapeCSV(value: string) {
 	if (value.includes(",") || value.includes('"') || value.includes("\n")) {
@@ -31,7 +28,7 @@ export async function GET() {
 	const rows = registrations.map((reg) => [
 		reg.date,
 		reg.roleName,
-		`${formatTime(reg.startTime)} – ${formatTime(reg.endTime)}`,
+		`${formatSlotTime(reg.startTime)} – ${formatSlotTime(reg.endTime)}`,
 		reg.volunteerName,
 		reg.volunteerEmail,
 		reg.memberId,

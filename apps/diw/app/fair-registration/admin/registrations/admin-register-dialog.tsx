@@ -14,6 +14,7 @@ import {
 import { Input } from "@sdfwa/ui/components/input";
 import { toast } from "@sdfwa/ui/components/sonner";
 import { searchMembers, adminCreateRegistration } from "@/lib/actions/admin";
+import { formatFairDate, formatSlotTime } from "@/lib/fair-time";
 
 interface SlotData {
 	id: string;
@@ -37,12 +38,8 @@ interface MemberResult {
 	membership: string | null;
 }
 
-function formatTime(d: Date | string) {
-	return new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
 function formatDate(d: string) {
-	return new Date(d + "T12:00:00").toLocaleDateString([], {
+	return formatFairDate(d, {
 		weekday: "long",
 		month: "long",
 		day: "numeric",
@@ -50,7 +47,7 @@ function formatDate(d: string) {
 }
 
 function formatDateShort(d: string) {
-	return new Date(d + "T12:00:00").toLocaleDateString([], {
+	return formatFairDate(d, {
 		weekday: "short",
 		month: "short",
 		day: "numeric",
@@ -370,7 +367,7 @@ export function AdminRegisterDialog({
 																	}`}
 																>
 																	<span className="font-medium">
-																		{formatTime(slot.startTime)} – {formatTime(slot.endTime)}
+																		{formatSlotTime(slot.startTime)} – {formatSlotTime(slot.endTime)}
 																	</span>
 																	<span className={`text-xs ${
 																		remaining <= 1 ? "text-yellow-600" : "text-muted-foreground"
@@ -394,7 +391,7 @@ export function AdminRegisterDialog({
 				<div className="flex flex-col gap-2 px-6 py-4 border-t sm:flex-row sm:items-center sm:justify-between sm:gap-3">
 					{selectedSlotInfo && (
 						<p className="text-sm text-muted-foreground truncate">
-							{formatDateShort(selectedSlotInfo.slot.date)} · {formatTime(selectedSlotInfo.slot.startTime)}–{formatTime(selectedSlotInfo.slot.endTime)} · {selectedSlotInfo.roleName}
+							{formatDateShort(selectedSlotInfo.slot.date)} · {formatSlotTime(selectedSlotInfo.slot.startTime)}–{formatSlotTime(selectedSlotInfo.slot.endTime)} · {selectedSlotInfo.roleName}
 						</p>
 					)}
 					<div className="flex gap-2 sm:shrink-0 sm:ml-auto">

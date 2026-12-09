@@ -25,6 +25,7 @@ import {
 } from "@sdfwa/ui/components/table";
 import { toast } from "@sdfwa/ui/components/sonner";
 import { adminDeleteRegistration } from "@/lib/actions/admin";
+import { formatFairDate, formatSlotTime } from "@/lib/fair-time";
 import { AdminRegisterDialog } from "./admin-register-dialog";
 
 interface RegistrationRow {
@@ -53,12 +54,8 @@ interface RoleWithSlots {
 	}[];
 }
 
-function formatTime(d: Date | string) {
-	return new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
 function formatDate(d: string) {
-	return new Date(d).toLocaleDateString([], { month: "short", day: "numeric" });
+	return formatFairDate(d, { month: "short", day: "numeric" });
 }
 
 export function RegistrationsClient({
@@ -121,7 +118,7 @@ export function RegistrationsClient({
 									<TableCell>{formatDate(reg.date)}</TableCell>
 									<TableCell>{reg.roleName}</TableCell>
 									<TableCell className="whitespace-nowrap">
-										{formatTime(reg.startTime)} – {formatTime(reg.endTime)}
+										{formatSlotTime(reg.startTime)} – {formatSlotTime(reg.endTime)}
 									</TableCell>
 									<TableCell>{reg.volunteerName}</TableCell>
 									<TableCell className="text-sm text-muted-foreground">{reg.volunteerEmail}</TableCell>
@@ -147,7 +144,7 @@ export function RegistrationsClient({
 					<AlertDialogHeader>
 						<AlertDialogTitle>Delete Registration</AlertDialogTitle>
 						<AlertDialogDescription>
-							This will remove {deleteTarget?.volunteerName}&apos;s registration for the {deleteTarget ? formatTime(deleteTarget.startTime) + " – " + formatTime(deleteTarget.endTime) : ""} {deleteTarget?.roleName} slot on {deleteTarget ? formatDate(deleteTarget.date) : ""}. The volunteer will need to re-register if they want this slot back.
+							This will remove {deleteTarget?.volunteerName}&apos;s registration for the {deleteTarget ? formatSlotTime(deleteTarget.startTime) + " – " + formatSlotTime(deleteTarget.endTime) : ""} {deleteTarget?.roleName} slot on {deleteTarget ? formatDate(deleteTarget.date) : ""}. The volunteer will need to re-register if they want this slot back.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>

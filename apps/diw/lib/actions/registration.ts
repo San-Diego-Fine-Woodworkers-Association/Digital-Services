@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { db, registrationsTable, slotsTable, userSettingsTable } from "../db";
 import { getSession, getUser } from "../auth/session";
+import { formatSlotTime } from "../fair-time";
 
 async function getMemberRegistrations(memberId: string) {
 	return await db.query.registrationsTable.findMany({
@@ -89,7 +90,7 @@ export async function registerForSlot(slotId: string): Promise<{ success: boolea
 			const roleName = overlapping.slot.role?.name || "another role";
 			return {
 				success: false,
-				error: `Conflicts with your registration for "${roleName}" (${new Date(overlapping.slot.startTime).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} – ${new Date(overlapping.slot.endTime).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}).`,
+				error: `Conflicts with your registration for "${roleName}" (${formatSlotTime(overlapping.slot.startTime)} – ${formatSlotTime(overlapping.slot.endTime)}).`,
 			};
 		}
 
