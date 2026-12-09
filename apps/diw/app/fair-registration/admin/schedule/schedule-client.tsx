@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { Button } from "@sdfwa/ui/components/button";
+import { formatFairDate, formatSlotTime } from "@/lib/fair-time";
 
 interface RegistrationRow {
 	registrationId: string;
@@ -14,12 +15,8 @@ interface RegistrationRow {
 	memberId: string;
 }
 
-function formatTime(d: Date | string) {
-	return new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
 function formatDate(d: string) {
-	return new Date(d).toLocaleDateString([], {
+	return formatFairDate(d, {
 		weekday: "long",
 		month: "long",
 		day: "numeric",
@@ -55,7 +52,7 @@ export function ScheduleClient({
 			if (!roleMap.has(reg.roleName)) roleMap.set(reg.roleName, new Map());
 			const slotMap = roleMap.get(reg.roleName)!;
 
-			const timeKey = `${formatTime(reg.startTime)} – ${formatTime(reg.endTime)}`;
+			const timeKey = `${formatSlotTime(reg.startTime)} – ${formatSlotTime(reg.endTime)}`;
 			if (!slotMap.has(timeKey)) slotMap.set(timeKey, []);
 			slotMap.get(timeKey)!.push(reg);
 		}

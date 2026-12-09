@@ -20,6 +20,7 @@ export const slotsTable = pgTable("slots", {
 	id: uuid().primaryKey().defaultRandom().unique(),
 	roleId: uuid().notNull().references(() => rolesTable.id),
 	date: date().notNull(),
+	// San Diego wall-clock times, not instants. See lib/fair-time.ts.
 	startTime: timestamp().notNull(),
 	endTime: timestamp().notNull(),
 	numberOfVolunteers: integer().notNull()

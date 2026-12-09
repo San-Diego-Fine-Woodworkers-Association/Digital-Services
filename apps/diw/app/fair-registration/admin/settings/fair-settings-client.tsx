@@ -19,6 +19,7 @@ import {
 } from "@sdfwa/ui/components/alert-dialog";
 import { toast } from "@sdfwa/ui/components/sonner";
 import { createFair, updateFair } from "@/lib/actions/admin";
+import { formatFairDate, getDatesInRange } from "@/lib/fair-time";
 
 interface Fair {
 	id: string;
@@ -33,18 +34,6 @@ function toDateString(date: Date) {
 	const mm = String(date.getMonth() + 1).padStart(2, "0");
 	const dd = String(date.getDate()).padStart(2, "0");
 	return `${yyyy}-${mm}-${dd}`;
-}
-
-function getDatesInRange(startDate: string, endDate: string): string[] {
-	if (!startDate || !endDate) return [];
-	const dates: string[] = [];
-	const current = new Date(startDate + "T12:00:00");
-	const end = new Date(endDate + "T12:00:00");
-	while (current <= end) {
-		dates.push(current.toISOString().split("T")[0]!);
-		current.setDate(current.getDate() + 1);
-	}
-	return dates;
 }
 
 function computeOpenDates(fair: Fair | null): string[] {
@@ -225,7 +214,7 @@ export function FairSettingsClient({ fair }: { fair: Fair | null }) {
 						{closedDates.length > 0 && (
 							<p className="text-xs text-muted-foreground mt-2">
 								Gap days (not included): {closedDates.map((d) =>
-									new Date(d + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" })
+									formatFairDate(d, { month: "short", day: "numeric" })
 								).join(", ")}
 							</p>
 						)}
@@ -248,7 +237,7 @@ export function FairSettingsClient({ fair }: { fair: Fair | null }) {
 						<AlertDialogTitle>Dates Removed</AlertDialogTitle>
 						<AlertDialogDescription>
 							You are removing {removedDates.length} date{removedDates.length !== 1 ? "s" : ""} from the fair: {removedDates.map((d) =>
-								new Date(d + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" })
+								formatFairDate(d, { month: "short", day: "numeric" })
 							).join(", ")}. Any time slots and volunteer registrations on {removedDates.length === 1 ? "this date" : "these dates"} will be permanently deleted.
 						</AlertDialogDescription>
 					</AlertDialogHeader>

@@ -23,6 +23,7 @@ import {
 import { toast } from "@sdfwa/ui/components/sonner";
 import { cancelRegistration } from "@/lib/actions/registration";
 import { getGoogleCalendarUrl, downloadIcsFile } from "@/lib/calendar-links";
+import { formatFairDate, formatSlotTime } from "@/lib/fair-time";
 
 interface RegistrationWithSlot {
 	id: string;
@@ -47,15 +48,8 @@ interface MyRegistrationsClientProps {
 	registrations: RegistrationWithSlot[];
 }
 
-function formatTime(dateStr: Date | string) {
-	return new Date(dateStr).toLocaleTimeString([], {
-		hour: "numeric",
-		minute: "2-digit",
-	});
-}
-
 function formatDate(dateStr: string) {
-	return new Date(dateStr).toLocaleDateString([], {
+	return formatFairDate(dateStr, {
 		weekday: "long",
 		month: "long",
 		day: "numeric",
@@ -136,7 +130,7 @@ export function MyRegistrationsClient({
 													{reg.slot.role?.name || "Unknown Role"}
 												</td>
 												<td className="px-3 py-2">
-													{formatTime(reg.slot.startTime)} – {formatTime(reg.slot.endTime)}
+													{formatSlotTime(reg.slot.startTime)} – {formatSlotTime(reg.slot.endTime)}
 												</td>
 												<td className="px-3 py-2 text-right">
 													<div className="flex items-center justify-end gap-2">
@@ -203,7 +197,7 @@ export function MyRegistrationsClient({
 					<AlertDialogHeader>
 						<AlertDialogTitle>Cancel Registration</AlertDialogTitle>
 						<AlertDialogDescription>
-							You will be removed from the {cancelTarget?.slot.role?.name || "Unknown Role"} slot on {cancelTarget ? formatDate(cancelTarget.slot.date) : ""} ({cancelTarget ? formatTime(cancelTarget.slot.startTime) + " – " + formatTime(cancelTarget.slot.endTime) : ""}). Your spot will become available for other volunteers.
+							You will be removed from the {cancelTarget?.slot.role?.name || "Unknown Role"} slot on {cancelTarget ? formatDate(cancelTarget.slot.date) : ""} ({cancelTarget ? formatSlotTime(cancelTarget.slot.startTime) + " – " + formatSlotTime(cancelTarget.slot.endTime) : ""}). Your spot will become available for other volunteers.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>

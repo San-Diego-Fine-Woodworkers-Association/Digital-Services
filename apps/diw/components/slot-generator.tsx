@@ -8,28 +8,11 @@ import { Field, FieldGroup, FieldLabel } from "@sdfwa/ui/components/field";
 import { Input } from "@sdfwa/ui/components/input";
 import { toast } from "@sdfwa/ui/components/sonner";
 import { generateSlots } from "@/lib/actions/admin";
+import { formatTimeInput, getDatesInRange } from "@/lib/fair-time";
 
 interface TimeRange {
 	startTime: string;
 	endTime: string;
-}
-
-function getDatesInRange(startDate: string, endDate: string): string[] {
-	const dates: string[] = [];
-	const current = new Date(startDate + "T12:00:00");
-	const end = new Date(endDate + "T12:00:00");
-	while (current <= end) {
-		dates.push(current.toISOString().split("T")[0]!);
-		current.setDate(current.getDate() + 1);
-	}
-	return dates;
-}
-
-function formatTimeDisplay(time: string) {
-	const [h, m] = time.split(":");
-	const d = new Date();
-	d.setHours(Number(h), Number(m));
-	return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
 export function SlotGenerator({
@@ -118,7 +101,7 @@ export function SlotGenerator({
 								{timeRanges.map((range, i) => (
 									<tr key={i} className="border-b last:border-b-0">
 										<td className="px-3 py-2">
-											{formatTimeDisplay(range.startTime)} – {formatTimeDisplay(range.endTime)}
+											{formatTimeInput(range.startTime)} – {formatTimeInput(range.endTime)}
 										</td>
 										<td className="px-3 py-2 text-right w-10">
 											<Button

@@ -11,6 +11,7 @@ import {
 	DialogFooter,
 } from "@sdfwa/ui/components/dialog";
 import { getGoogleCalendarUrl, downloadIcsFile } from "@/lib/calendar-links";
+import { formatFairDate, formatSlotTime } from "@/lib/fair-time";
 
 export interface ConfirmDialogSlot {
 	slotId: string;
@@ -31,12 +32,8 @@ interface ConfirmDialogProps {
 	phone: string;
 }
 
-function formatTime(d: Date | string) {
-	return new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
 function formatDate(d: string) {
-	return new Date(d + "T12:00:00").toLocaleDateString([], {
+	return formatFairDate(d, {
 		weekday: "long",
 		month: "long",
 		day: "numeric",
@@ -45,7 +42,7 @@ function formatDate(d: string) {
 
 export function ConfirmDialog({ slot, phase, loading, onConfirm, onContactConfirm, onClose, address, phone }: ConfirmDialogProps) {
 	const slotLabel = slot
-		? `${slot.roleName} on ${formatDate(slot.date)}, ${formatTime(slot.startTime)} – ${formatTime(slot.endTime)}`
+		? `${slot.roleName} on ${formatDate(slot.date)}, ${formatSlotTime(slot.startTime)} – ${formatSlotTime(slot.endTime)}`
 		: "";
 
 	const calendarEvent = slot
