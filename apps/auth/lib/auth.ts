@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { db, user as userTable, volunteersTable } from "@/lib/db";
 import { memberLoginPlugin } from "./auth/member-login-plugin";
 import { deriveEntitlement } from "./auth/entitlement";
+import { USER_ADDITIONAL_FIELDS } from "./auth/user-fields";
 import { fetchUserGroups } from "./google/admin-client";
 import { log } from "./observability";
 
@@ -63,12 +64,8 @@ const baseOptions = {
     "http://localhost:8888", // local WordPress dev harness (sdfwa-auth plugin)
   ],
   user: {
-    additionalFields: {
-      accountOrigin: { type: "string" },
-      memberId: { type: "string" },
-      membership: { type: "string" },
-      groupsJson: { type: "string" },
-    },
+    // All `input: false` — see lib/auth/user-fields.ts for why.
+    additionalFields: USER_ADDITIONAL_FIELDS,
   },
   socialProviders: {
     google: {
