@@ -1,5 +1,6 @@
-import { hasAnyClaim } from "./claims";
-import { normalizeClaims, normalizeCurrentUser } from "./compat";
+import { hasAnyClaim, isStaff } from "./claims";
+import { normalizeCurrentUser, normalizeSessionUser } from "./compat";
+import { getLinkedMemberId, LinkRequiredError, linkUrl } from "./link";
 import type { CurrentUser, Session, SessionUser } from "./types";
 
 function authBaseUrl(): string {
@@ -25,7 +26,7 @@ export async function getServerSession(
   const data = (await res.json()) as { user: SessionUser | null; expiresAt?: string };
   if (!data.user) return null;
   return {
-    user: { ...data.user, claims: normalizeClaims(data.user.claims ?? []) },
+    user: normalizeSessionUser(data.user),
     expiresAt: data.expiresAt ?? "",
   };
 }
@@ -89,4 +90,33 @@ export async function requireGroup(
     throw new Error("Forbidden");
   }
   return s;
+}
+
+/**
+ * For staff-only features that need to know which member the staff user is
+ * (e.g. supervisors in the volunteer-coordination app). Returns the linked
+ * ProClass member ID.
+ *
+ * - Signed out → throws `"Unauthorized"`.
+ * - Signed in without the `staff` claim (e.g. a member login) → throws
+ *   `"Forbidden"`. Member logins already have `session.user.memberId`.
+ * - Staff, not linked yet → calls `redirect(linkUrl(returnTo))`, sending them
+ *   to auth's `/link` page, which brings them back to `returnTo` afterwards.
+ *   Pass Next's `redirect` from `next/navigation`. Without one, throws a
+ *   `LinkRequiredError` carrying that URL.
+ *
+ * `returnTo` should be an absolute URL on your app (see `linkUrl`).
+ */
+export async function requireLinkedMember(
+  cookieHeader: string,
+  options: { returnTo: string; redirect?: (url: string) => never },
+): Promise<string> {
+  const s = await getServerSession(cookieHeader);
+  if (!s) throw new Error("Unauthorized");
+  if (!isStaff(s.user.claims)) throw new Error("Forbidden");
+  const linked = getLinkedMemberId(s);
+  if (linked) return linked;
+  const url = linkUrl(options.returnTo, { authBaseUrl: authBaseUrl() });
+  if (options.redirect) options.redirect(url);
+  throw new LinkRequiredError(url);
 }

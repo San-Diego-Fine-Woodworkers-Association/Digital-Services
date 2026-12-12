@@ -16,6 +16,7 @@ export async function GET() {
   const s = session as typeof session & {
     claims?: string[];
     groups?: string[];
+    linkedMemberId?: string | null;
   };
   return NextResponse.json({
     user: {
@@ -25,6 +26,9 @@ export async function GET() {
       membership: u.membership ?? null,
       groups: s.groups ?? [],
       claims: s.claims ?? [],
+      // Staff only: the member record this staff login is linked to. Never
+      // merged into memberId and grants no member/tier claims.
+      linkedMemberId: s.linkedMemberId ?? null,
     },
     expiresAt: session.session.expiresAt,
   });

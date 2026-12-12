@@ -24,6 +24,8 @@ function user(overrides: Partial<CurrentUser>): CurrentUser {
     claims: [],
     member: null,
     staff: null,
+    linkedMemberId: null,
+    linkedMember: null,
     ...overrides,
   };
 }
@@ -66,5 +68,28 @@ describe("payloadToSessionUser", () => {
   test("normalizes legacy claims from an old JWT", () => {
     const s = payloadToSessionUser({ sub: "u1", claims: ["volunteer"] });
     expect(s.claims).toContain("staff");
+  });
+  test("carries linkedMemberId, defaulting to null for older tokens", () => {
+    expect(payloadToSessionUser({ sub: "u1", linkedMemberId: "537906" }).linkedMemberId).toBe("537906");
+    expect(payloadToSessionUser({ sub: "u1" }).linkedMemberId).toBeNull();
+  });
+});
+
+describe("normalizeCurrentUser linking defaults", () => {
+  test("older auth (no linking fields) yields nulls", () => {
+    const raw = { ...user({}), linkedMemberId: undefined, linkedMember: undefined } as unknown as CurrentUser;
+    const u = normalizeCurrentUser(raw);
+    expect(u.linkedMemberId).toBeNull();
+    expect(u.linkedMember).toBeNull();
+  });
+  test("linked staff keep member null; linked detail stays separate", () => {
+    const detail = {
+      memberId: "537906", email: "m@example.com", phone: null, firstName: "M",
+      lastName: null, address: null, membership: null, memberSince: null, active: true,
+    };
+    const u = normalizeCurrentUser(user({ staff: staffRow, linkedMemberId: "537906", linkedMember: detail }));
+    expect(u.member).toBeNull();
+    expect(u.memberId).toBeNull();
+    expect(u.linkedMember).toEqual(detail);
   });
 });

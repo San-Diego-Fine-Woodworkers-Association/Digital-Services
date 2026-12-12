@@ -7,6 +7,7 @@ import { db, staffTable, user as userTable } from "@/lib/db";
 import { memberLoginPlugin } from "./auth/member-login-plugin";
 import { deriveEntitlement } from "./auth/entitlement";
 import { USER_ADDITIONAL_FIELDS } from "./auth/user-fields";
+import { exposedLinkedMemberId } from "./link/rules";
 import { fetchUserGroups } from "./google/admin-client";
 import { log } from "./observability";
 
@@ -148,6 +149,7 @@ const baseOptions = {
             memberId?: string | null;
             membership?: string | null;
             groupsJson?: string;
+            linkedMemberId?: string | null;
           };
           const { claims } = deriveEntitlement(u.accountOrigin, u.membership);
           return {
@@ -156,6 +158,10 @@ const baseOptions = {
             membership: u.membership ?? null,
             claims,
             groups: parseGroupsJson(u.groupsJson),
+            // Staff ↔ member link. Distinct from memberId on purpose; grants
+            // no claims. A JWT minted before linking carries null until the
+            // next /api/auth/jwt-refresh (≤ JWT TTL).
+            linkedMemberId: exposedLinkedMemberId(u.accountOrigin, u.linkedMemberId),
           };
         },
       },
@@ -168,6 +174,7 @@ const customSessionPlugin = customSession(async ({ user, session }) => {
     accountOrigin?: string | null;
     membership?: string | null;
     groupsJson?: string;
+    linkedMemberId?: string | null;
   };
   const { claims } = deriveEntitlement(u.accountOrigin, u.membership);
   return {
@@ -177,6 +184,7 @@ const customSessionPlugin = customSession(async ({ user, session }) => {
     membership: user.membership ?? null,
     claims,
     groups: parseGroupsJson(u.groupsJson),
+    linkedMemberId: exposedLinkedMemberId(u.accountOrigin, u.linkedMemberId),
   };
 }, baseOptions);
 

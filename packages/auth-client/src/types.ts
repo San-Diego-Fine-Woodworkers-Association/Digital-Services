@@ -21,6 +21,11 @@ export type Tier = "bronze" | "silver" | "gold" | "lifetime";
  *
  * There is no scalar `tier` field — it lives in `claims` as `"tier:<level>"`.
  * Use `getTier(claims)` for the typed value, or `hasAnyTier` to gate.
+ *
+ * `linkedMemberId` is set only for staff who have linked their staff login to
+ * their member record (via auth's `/link`). It is deliberately NOT `memberId`
+ * and grants no `member` / tier claims: a staff session is still a staff
+ * session. Read it with `getLinkedMemberId(session)`.
  */
 export type SessionUser = {
   id: string;
@@ -29,6 +34,7 @@ export type SessionUser = {
   membership: string | null;
   groups: string[];
   claims: string[];
+  linkedMemberId: string | null;
 };
 
 export type Session = {
@@ -75,6 +81,14 @@ export type CurrentUser = {
   claims: string[];
   member: MemberDetail | null;
   staff: StaffDetail | null;
+  /** Staff only: the member record this staff login is linked to, or null. */
+  linkedMemberId: string | null;
+  /**
+   * Staff only: the linked member's detail. Never merged into `member` — a
+   * linked staff user still has `member: null`. Check `linkedMember.active`
+   * if the app should refuse lapsed ProClass contacts.
+   */
+  linkedMember: MemberDetail | null;
   /**
    * @deprecated Legacy name for `staff`, still sent by the auth app for one
    * release. Read `staff` instead. Will be removed with the `"volunteer"` claim.

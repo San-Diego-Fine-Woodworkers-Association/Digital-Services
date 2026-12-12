@@ -22,4 +22,6 @@ export {
   LEGACY_STAFF_CLAIM,
   normalizeClaims,
   normalizeCurrentUser,
+  normalizeSessionUser,
 } from "./compat";
+export { getLinkedMemberId, linkUrl, LinkRequiredError } from "./link";

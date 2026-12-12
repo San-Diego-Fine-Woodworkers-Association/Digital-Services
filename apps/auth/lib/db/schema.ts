@@ -1,6 +1,7 @@
 import { relations, sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   integer,
   jsonb,
@@ -71,21 +72,76 @@ export const trustedDevicesTable = pgTable(
 );
 
 /**
- * Magic-link tokens issued during first-login-per-device confirmation.
- * Single use; hashed; 15-min TTL.
+ * Single-use, hashed, 15-min magic-link tokens. Two purposes share the table:
+ *
+ * - `sign_in` — first-login-per-device confirmation for a member. `userId` is
+ *   the member's auth user; confirming signs that device in.
+ * - `member_link` — a staff user proving they own a member record. `userId`
+ *   is the requesting STAFF user (the token is bound to them), `linkMemberId`
+ *   is the member being claimed, and there is no poll token. Confirming never
+ *   creates a session; it only writes `staff_member_link`.
+ *
+ * Every lookup MUST filter on `purpose`, so a token of one kind can never be
+ * redeemed by the other flow.
  */
-export const magicLinkTokensTable = pgTable("magic_link_tokens", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  deviceId: text("device_id").notNull(),
-  tokenHash: text("token_hash").notNull(),
-  pollTokenHash: text("poll_token_hash").notNull(),
-  expiresAt: timestamp("expires_at").notNull(),
-  consumedAt: timestamp("consumed_at"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const magicLinkTokensTable = pgTable(
+  "magic_link_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    deviceId: text("device_id").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    // Null for `member_link` tokens (nothing polls for them).
+    pollTokenHash: text("poll_token_hash"),
+    purpose: text("purpose").notNull().default("sign_in"),
+    linkMemberId: text("link_member_id"),
+    expiresAt: timestamp("expires_at").notNull(),
+    consumedAt: timestamp("consumed_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      "magic_link_tokens_purpose_check",
+      sql`(${table.purpose} = 'sign_in' AND ${table.pollTokenHash} IS NOT NULL AND ${table.linkMemberId} IS NULL)
+        OR (${table.purpose} = 'member_link' AND ${table.linkMemberId} IS NOT NULL)`,
+    ),
+  ],
+);
+
+/**
+ * Staff ↔ member link: which member record a staff (@sdfwa.org Google) login
+ * has proven it owns. One staff login ↔ one member, enforced both ways (PK on
+ * the staff user, UNIQUE on the member). Never conflated with member login:
+ * it surfaces as `linkedMemberId`, never as `memberId`, and grants no claims.
+ *
+ * `member_id` deliberately has no FK to `proclass_users` (ETL-owned mirror);
+ * existence/activeness is checked when the link is made.
+ *
+ * `user.linked_member_id` mirrors `member_id` (written in the same
+ * transaction) so session/JWT hooks can read it without a DB query.
+ */
+export const staffMemberLinkTable = pgTable(
+  "staff_member_link",
+  {
+    authUserId: text("auth_user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    memberId: text("member_id").notNull().unique(),
+    linkedAt: timestamp("linked_at").notNull().defaultNow(),
+    /** `"self"` for magic-link links, otherwise the admin's auth user id. */
+    linkedBy: text("linked_by").notNull(),
+    /** `"magic_link"` | `"admin"`. */
+    method: text("method").notNull(),
+  },
+  (table) => [
+    check(
+      "staff_member_link_method_check",
+      sql`${table.method} IN ('magic_link', 'admin')`,
+    ),
+  ],
+);
 
 /**
  * Observability for the hourly ProClass ETL.
@@ -151,3 +207,13 @@ export const magicLinkTokensRelations = relations(
   }),
 );
 
+
+export const staffMemberLinkRelations = relations(
+  staffMemberLinkTable,
+  ({ one }) => ({
+    user: one(user, {
+      fields: [staffMemberLinkTable.authUserId],
+      references: [user.id],
+    }),
+  }),
+);

@@ -24,6 +24,8 @@ export type VerifiedJwt = JWTPayload & {
   membership?: string | null;
   groups?: string[];
   claims?: string[];
+  /** Staff ↔ member link; null/absent unless this staff login is linked. */
+  linkedMemberId?: string | null;
 };
 
 /**
@@ -57,5 +59,6 @@ export function payloadToSessionUser(payload: VerifiedJwt): SessionUser {
     membership: payload.membership ?? null,
     groups: payload.groups ?? [],
     claims: normalizeClaims(payload.claims ?? []),
+    linkedMemberId: payload.linkedMemberId ?? null,
   };
 }

@@ -15,7 +15,7 @@
  * Pure and synchronous: safe in Next.js middleware.
  */
 
-import type { CurrentUser } from "./types";
+import type { CurrentUser, SessionUser } from "./types";
 
 /** The canonical claim for people signed in with an @sdfwa.org Google account. */
 export const STAFF_CLAIM = "staff";
@@ -40,13 +40,28 @@ export function normalizeClaims(userClaims: readonly string[]): string[] {
 }
 
 /**
- * Fill `staff` from the legacy `volunteer` field (older auth app) and
- * normalize claims.
+ * Normalize claims and default `linkedMemberId` to null (auth deployments that
+ * predate staff↔member linking don't send it).
+ */
+export function normalizeSessionUser(raw: SessionUser): SessionUser {
+  return {
+    ...raw,
+    groups: raw.groups ?? [],
+    claims: normalizeClaims(raw.claims ?? []),
+    linkedMemberId: raw.linkedMemberId ?? null,
+  };
+}
+
+/**
+ * Fill `staff` from the legacy `volunteer` field (older auth app), normalize
+ * claims, and default the linking fields to null for older auth deployments.
  */
 export function normalizeCurrentUser(raw: CurrentUser): CurrentUser {
   return {
     ...raw,
     claims: normalizeClaims(raw.claims ?? []),
     staff: raw.staff ?? raw.volunteer ?? null,
+    linkedMemberId: raw.linkedMemberId ?? null,
+    linkedMember: raw.linkedMember ?? null,
   };
 }

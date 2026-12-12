@@ -27,6 +27,12 @@ export const user = pgTable("user", {
   // (which triggers an RSC Flight bug under Next 16.1.6 + Turbopack).
   // Kept in sync transactionally with staff.groups.
   groupsJson: text("groups_json").notNull().default("[]"),
+  // Mirror of staff_member_link.member_id for staff users (null otherwise),
+  // so session/JWT hooks can expose `linkedMemberId` without a DB query (same
+  // RSC Flight constraint as groupsJson). Written only by lib/link/service.ts
+  // in the same transaction as the link row. NOT a member login: never read
+  // this as `memberId`.
+  linkedMemberId: text("linked_member_id"),
 });
 
 export const session = pgTable(

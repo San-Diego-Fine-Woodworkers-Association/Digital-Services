@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-import { normalizeClaims, normalizeCurrentUser } from "./compat";
+import { normalizeCurrentUser, normalizeSessionUser } from "./compat";
 import type { CurrentUser, Session } from "./types";
 
 const AuthBaseUrlContext = createContext<string | null>(null);
@@ -79,7 +79,7 @@ export function useSession(): AsyncState<Session> {
         setState({
           status: "authenticated",
           data: {
-            user: { ...data.user, claims: normalizeClaims(data.user.claims ?? []) },
+            user: normalizeSessionUser(data.user),
             expiresAt: data.expiresAt ?? "",
           },
           error: null,

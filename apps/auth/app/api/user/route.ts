@@ -23,10 +23,15 @@ export async function GET() {
   const s = session as typeof session & {
     claims?: string[];
     groups?: string[];
+    linkedMemberId?: string | null;
   };
 
   let member = null;
   let staff = null;
+  // Staff only: the linked member's detail, kept separate from `member` so a
+  // staff login is never mistaken for a member login.
+  let linkedMember = null;
+  const linkedMemberId = s.linkedMemberId ?? null;
   if (u.accountOrigin === "proclass" && u.memberId) {
     [member] = await db
       .select()
@@ -37,6 +42,12 @@ export async function GET() {
       .select()
       .from(staffTable)
       .where(eq(staffTable.userId, u.id));
+    if (linkedMemberId) {
+      [linkedMember] = await db
+        .select()
+        .from(proclassUsersTable)
+        .where(eq(proclassUsersTable.memberId, linkedMemberId));
+    }
   }
 
   // Uniform top-level first/last name. Members get clean ProClass columns;
@@ -64,6 +75,8 @@ export async function GET() {
     groups: s.groups ?? [],
     member: member ?? null,
     staff: staff ?? null,
+    linkedMemberId,
+    linkedMember: linkedMember ?? null,
     // DEPRECATED: pre-rename name of `staff`, kept for one release so
     // separately-deployed consumers keep working.
     // TODO(staff-claim-rename): remove together with the "volunteer" claim.

@@ -206,6 +206,7 @@ export const memberLoginPlugin = () => {
           const pollToken = generateToken();
           const expiresAt = new Date(now.getTime() + MAGIC_LINK_TTL_MS);
           await db.insert(magicLinkTokensTable).values({
+            purpose: "sign_in",
             userId: user.id,
             deviceId,
             tokenHash: hashToken(token),
@@ -253,6 +254,8 @@ export const memberLoginPlugin = () => {
             .where(
               and(
                 eq(magicLinkTokensTable.tokenHash, tokenHash),
+                // Never let a staff→member link token sign anyone in.
+                eq(magicLinkTokensTable.purpose, "sign_in"),
                 isNull(magicLinkTokensTable.consumedAt),
               ),
             );
@@ -316,7 +319,12 @@ export const memberLoginPlugin = () => {
           const [row] = await db
             .select()
             .from(magicLinkTokensTable)
-            .where(eq(magicLinkTokensTable.pollTokenHash, hashToken(pollToken)));
+            .where(
+              and(
+                eq(magicLinkTokensTable.pollTokenHash, hashToken(pollToken)),
+                eq(magicLinkTokensTable.purpose, "sign_in"),
+              ),
+            );
 
           if (!row) {
             throw new APIError("NOT_FOUND", { message: "Unknown poll token" });

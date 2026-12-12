@@ -15,6 +15,7 @@ export {
   staffTable,
   trustedDevicesTable,
   magicLinkTokensTable,
+  staffMemberLinkTable,
   syncRunsTable,
   ghlSyncRunsTable,
   ghlContactStateTable,
