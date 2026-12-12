@@ -23,6 +23,14 @@ _Avoid_: "volunteer" for this group. Most members volunteer and only some have
 means "a member who holds a volunteer role." The old `volunteer` claim is a
 deprecated alias for one release only.
 
+**Linked member** (staff ↔ member link):
+The one member record a staff login has proven it owns — by clicking a member
+magic link (sent to the member's email) while signed in as that staff user, or
+via an admin at `/admin/links`. One staff login ↔ one member, both ways.
+Exposed as `linkedMemberId` / `linkedMember` — never as `memberId` / `member`,
+and it grants no `member` or tier claims.
+_Avoid_: "merged account", "member staff" — the two logins stay separate.
+
 ### ProClass
 
 **Program** (ProClass Program):

@@ -7,6 +7,9 @@ Single sign-on for everything under `*.sdfwa.org`. One Next.js app, deployed to
   magic-link confirmation per device (90-day trust).
 - Authenticates **staff** — anyone with an `@sdfwa.org` Google Workspace
   account (unpaid; "staff" is not "a member who volunteers").
+- Lets a staff user link their staff login to their own member record
+  (`/link`, proven via the member magic-link email), exposed to apps as
+  `linkedMemberId`. Admins manage links at `/admin/links`.
 - Mints a JWT (EdDSA, JWKS-published) so consumer apps can read the session
   locally.
 - Mirrors ProClass contacts and memberships into a local table on an hourly
@@ -85,6 +88,8 @@ apps/auth
 ├── app/                       # Next.js App Router
 │   ├── api/                   # Public + internal HTTP endpoints
 │   ├── whoami/                # Auth session inspector
+│   ├── link/                  # /link (staff → member linking) + /link/confirm
+│   ├── admin/links/           # Link admin (digital-services group)
 │   └── login/                 # /login UI
 ├── components/login-form.tsx  # Member + Google form
 ├── drizzle/                   # SQL migrations
@@ -92,6 +97,7 @@ apps/auth
 ├── lib/
 │   ├── auth.ts                # Better-Auth instance + plugins
 │   ├── auth/                  # member-login plugin, device cookie, magic-link helpers, rate limit, enforce-active
+│   ├── link/                  # Staff ↔ member linking: rules, DB service, request flow
 │   ├── db/                    # Drizzle schemas
 │   ├── proclass/              # ETL client, transform, orchestration
 │   ├── email/resend.ts        # Resend wrapper (dev-safe)
@@ -120,6 +126,10 @@ apps/auth
 ## Tests
 
 ```bash
-bun test           # unit tests (proclass transforms, magic-link, rate limit, redirect guard)
+bun test           # unit tests (proclass transforms, magic-link, rate limit, redirect guard, linking)
 bun run typecheck  # tsc --noEmit
+
+# Optional: linking tests against a real Postgres. Use a THROWAWAY database —
+# the suite runs migrations and truncates tables.
+TEST_DATABASE_URL=postgres://admin:admin@localhost:5432/auth_test bun test
 ```

@@ -141,6 +141,10 @@ if (!hasGroup(session.user.groups, "digital-services")) return null;
 
 Reference page: `apps/diw/app/whoami/admin-only/page.tsx`.
 
+The auth app gates its own admin screen (`/admin/links`, staff ↔ member
+links) on the same `digital-services` group (`ADMIN_GROUP` in
+`lib/auth/staff-session.ts`).
+
 ## Common failures
 
 | Symptom | Cause |

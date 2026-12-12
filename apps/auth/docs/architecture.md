@@ -85,6 +85,47 @@ A staff user also has a row in `staff` (named `volunteers` before migration
 by `memberId`. Accounts are never auto-linked across the two flows even if the
 email matches.
 
+### Staff ↔ member link
+
+Every staff person is also a member, but the two logins stay separate
+identities. When an app needs to know *which member* a staff user is (e.g.
+supervisors in the volunteer-coordination app), the staff user links once:
+
+```
+staff session ──► /link ──► enters member email ──► (after response) lookup
+                                                      └─► magic_link_tokens
+                                                          purpose=member_link,
+                                                          user_id=<staff user>,
+                                                          link_member_id=<member>
+                                                      └─► member magic-link email
+member mailbox ──► /link/confirm?token=… (while signed in as that staff user)
+                     ├─ token checked: purpose, unconsumed, unexpired, bound to this staff user
+                     ├─ consumed atomically (single use)
+                     └─ staff_member_link row + user.linked_member_id mirror (one tx)
+```
+
+- `staff_member_link` — `auth_user_id` PK (FK `user.id`, cascade), `member_id`
+  UNIQUE, `linked_at`, `linked_by` (`self` or the admin's user id), `method`
+  (`magic_link` | `admin`). One staff login ↔ one member, enforced both ways.
+- The session, JWT and `/api/session` carry `linkedMemberId` (staff only; null
+  otherwise). It is read from the `user.linked_member_id` mirror so the
+  session/JWT hooks stay DB-free. It is **never** written into `memberId`, and
+  it grants no `member`/tier claims.
+- `/api/user` adds `linkedMember` (the linked `proclass_users` row), never
+  merged into `member`.
+- Anti-enumeration: `/link` answers "if that's a member email, a link is on
+  its way" for every well-formed email; the lookup, token and send run in
+  `after()` so neither body nor timing differs. Requests are limited to 5/hour
+  per staff user (visible) and 3 emails/hour per address (silent). Whether the
+  member is already linked to someone else is only shown after the token
+  proves the clicker reads that member's mail. No member search API is added.
+- A link click from the wrong browser/account (or an email link-scanner) does
+  not consume the token. Clicking never creates or replaces a session.
+- Admins (Workspace group `digital-services`) list, unlink and manually link at
+  `/admin/links`, looking members up by exact member ID or exact email only.
+- Member deactivation doesn't remove a link; `linkedMember.active` reflects
+  ProClass. Deleting the staff auth user cascades the link away.
+
 ### Workspace groups
 
 Staff also carry a `groups: string[]` — the bare names of the `@sdfwa.org`
@@ -129,7 +170,10 @@ Better-Auth's `jwt` plugin publishes a JWKS at `/api/auth/jwks` (EdDSA key
 pair persisted in the `jwks` table, rotated by Better-Auth on its own
 schedule). `POST /api/auth/jwt-refresh` mints a short-lived (15 min by
 default) JWT for the current session, with a payload including `sub`, `email`,
-`memberId`, `membership`, `groups`, and the `claims` array. Consumer apps can verify the JWT locally
+`memberId`, `membership`, `groups`, the `claims` array, and `linkedMemberId`.
+A JWT minted before a staff user links (or is unlinked) keeps the old
+`linkedMemberId` until its `exp`; the next refresh picks up the change. Cookie
+sessions see it immediately (no session cookie cache is configured). Consumer apps can verify the JWT locally
 via `verifyJwt()` from `@sdfwa/auth-client` — no round-trip to the auth app
 on the hot path.
 
@@ -179,5 +223,6 @@ browser.
 | `proclass_users` | ProClass ETL | Soft-deleted, never written from a sign-in path. |
 | `staff` | Google SSO hook | One row per `@sdfwa.org` user. Renamed from `volunteers` (migration 0008). |
 | `trusted_devices` | memberLoginPlugin | `(userId, deviceId)` composite key. |
-| `magic_link_tokens` | memberLoginPlugin | 15-min TTL, hashed tokens. |
+| `magic_link_tokens` | memberLoginPlugin + `/link` | 15-min TTL, hashed tokens. `purpose` = `sign_in` (member device confirmation) or `member_link` (staff → member link, bound to the staff user). Every lookup filters on `purpose`. |
+| `staff_member_link` | `/link`, `/admin/links` | One staff login ↔ one member. Mirrored to `user.linked_member_id`. |
 | `sync_runs` | ProClass ETL | Observability — status, counts, error. |
