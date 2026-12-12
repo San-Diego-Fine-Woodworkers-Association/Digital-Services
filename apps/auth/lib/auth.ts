@@ -3,7 +3,7 @@ import { customSession, jwt } from "better-auth/plugins";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { eq } from "drizzle-orm";
 
-import { db, user as userTable, volunteersTable } from "@/lib/db";
+import { db, staffTable, user as userTable } from "@/lib/db";
 import { memberLoginPlugin } from "./auth/member-login-plugin";
 import { deriveEntitlement } from "./auth/entitlement";
 import { fetchUserGroups } from "./google/admin-client";
@@ -29,20 +29,20 @@ function parseGroupsJson(value: unknown): string[] {
 }
 
 /**
- * Atomically write the latest groups snapshot for a volunteer to both the
- * `volunteers` row (canonical) and the `user.groupsJson` mirror. The mirror
+ * Atomically write the latest groups snapshot for a staff user to both the
+ * `staff` row (canonical) and the `user.groupsJson` mirror. The mirror
  * is what session-build hooks read at runtime; keeping the two halves in a
  * single transaction prevents drift.
  */
-async function syncVolunteerGroups(
+async function syncStaffGroups(
   userId: string,
   groups: string[],
 ): Promise<void> {
   await db.transaction(async (tx) => {
     await tx
-      .update(volunteersTable)
+      .update(staffTable)
       .set({ groups, lastGroupsSyncAt: new Date() })
-      .where(eq(volunteersTable.userId, userId));
+      .where(eq(staffTable.userId, userId));
     await tx
       .update(userTable)
       .set({ groupsJson: JSON.stringify(groups) })
@@ -102,7 +102,7 @@ const baseOptions = {
             .where(eq(userTable.id, account.userId));
           if (!u) return;
           await db
-            .insert(volunteersTable)
+            .insert(staffTable)
             .values({
               userId: u.id,
               googleSub: account.accountId,
@@ -113,13 +113,13 @@ const baseOptions = {
 
           const result = await fetchUserGroups(u.email);
           if (result.status === "ok") {
-            await syncVolunteerGroups(u.id, result.groups);
-            log("info", "volunteer_groups_synced", {
+            await syncStaffGroups(u.id, result.groups);
+            log("info", "staff_groups_synced", {
               userId: u.id,
               groupCount: result.groups.length,
             });
           } else if (result.status === "not_found") {
-            log("warn", "volunteer_not_in_workspace_on_signin", {
+            log("warn", "staff_not_in_workspace_on_signin", {
               userId: u.id,
               email: u.email,
             });
@@ -188,4 +188,4 @@ export const auth = betterAuth({
   plugins: [...baseOptions.plugins, customSessionPlugin],
 });
 
-export { syncVolunteerGroups };
+export { syncStaffGroups };

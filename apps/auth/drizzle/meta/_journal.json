@@ -57,6 +57,13 @@
       "when": 1794789783451,
       "tag": "0007_fuzzy_abomination",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797104385423,
+      "tag": "0008_rename_volunteers_to_staff",
+      "breakpoints": true
     }
   ]
 }

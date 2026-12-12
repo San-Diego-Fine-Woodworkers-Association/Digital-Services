@@ -5,8 +5,8 @@ Single sign-on for everything under `*.sdfwa.org`. One Next.js app, deployed to
 
 - Authenticates **members** with ProClass username or email + Member ID, plus a one-time
   magic-link confirmation per device (90-day trust).
-- Authenticates **volunteers/staff** with `@sdfwa.org` Google Workspace
-  accounts.
+- Authenticates **staff** — anyone with an `@sdfwa.org` Google Workspace
+  account (unpaid; "staff" is not "a member who volunteers").
 - Mints a JWT (EdDSA, JWKS-published) so consumer apps can read the session
   locally.
 - Mirrors ProClass contacts and memberships into a local table on an hourly
@@ -46,7 +46,7 @@ the only social provider.
    sent** — the URL is returned in the API response and rendered on the
    pending screen with a "DEV ONLY" banner.
 7. Visit `/whoami` to inspect the current session, device cookie,
-   user row, trusted-devices list, and volunteer row.
+   user row, trusted-devices list, and staff row.
 
 To populate member records for sign-in testing, trigger the ETL once:
 
@@ -73,7 +73,7 @@ You need valid `PROCLASS_USERNAME` / `PROCLASS_PASSWORD` for this. See
 | `SERVICE_TOKEN` | Bearer token for back-channel `/api/user/[memberId]` calls. |
 | `POST_LOGIN_DEFAULT_REDIRECT` | Where to land users with no `?redirect=` param. Dev points at `/whoami`. |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | See [docs/google-oauth.md](docs/google-oauth.md). |
-| `GOOGLE_SERVICE_ACCOUNT_JSON_B64` / `GOOGLE_ADMIN_IMPERSONATION_SUBJECT` | Optional in dev. Enables Workspace-Group sync for volunteers. See [docs/workspace-groups.md](docs/workspace-groups.md). |
+| `GOOGLE_SERVICE_ACCOUNT_JSON_B64` / `GOOGLE_ADMIN_IMPERSONATION_SUBJECT` | Optional in dev. Enables Workspace-Group sync for staff. See [docs/workspace-groups.md](docs/workspace-groups.md). |
 | `PROCLASS_USERNAME` / `PROCLASS_PASSWORD` | Basic-auth credentials for the ProClass API. |
 | `RESEND_API_KEY` | Optional in dev (no emails sent). Required in prod. |
 | `EMAIL_FROM` | `no-reply@auth.sdfwa.org`. |
@@ -112,9 +112,9 @@ apps/auth
 - [Integrating consumer apps](docs/integrating-apps.md) — how `diw`,
   `shop-ops`, and future apps consume sessions via `@sdfwa/auth-client`.
 - [Google OAuth setup](docs/google-oauth.md) — Google Cloud Console steps for
-  the volunteer flow.
+  the staff flow.
 - [Workspace groups](docs/workspace-groups.md) — group-based entitlements for
-  volunteers via the Admin SDK.
+  staff via the Admin SDK.
 - [Dokploy deployment](docs/dokploy-deployment.md) — production checklist.
 
 ## Tests

@@ -32,10 +32,12 @@ export const proclassUsersTable = pgTable("proclass_users", {
 });
 
 /**
- * Volunteers provisioned via @sdfwa.org Google SSO.
- * Distinct from members — accounts are not auto-linked even at matching email.
+ * Staff: people provisioned via @sdfwa.org Google SSO ("staff" is SDFWA's word
+ * for anyone with an @sdfwa.org account — unpaid; it's a nonprofit). Distinct
+ * from members — accounts are not auto-linked even at matching email.
+ * Renamed from `volunteers` in migration 0008 (ALTER TABLE ... RENAME).
  */
-export const volunteersTable = pgTable("volunteers", {
+export const staffTable = pgTable("staff", {
   userId: text("user_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
@@ -122,9 +124,9 @@ export const ghlContactStateTable = pgTable("ghl_contact_state", {
   syncedAt: timestamp("synced_at").notNull().defaultNow(),
 });
 
-export const volunteersRelations = relations(volunteersTable, ({ one }) => ({
+export const staffRelations = relations(staffTable, ({ one }) => ({
   user: one(user, {
-    fields: [volunteersTable.userId],
+    fields: [staffTable.userId],
     references: [user.id],
   }),
 }));

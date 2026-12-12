@@ -12,7 +12,7 @@ export const db = drizzle(process.env.DATABASE_CONNECTION_STRING!, {
 
 export {
   proclassUsersTable,
-  volunteersTable,
+  staffTable,
   trustedDevicesTable,
   magicLinkTokensTable,
   syncRunsTable,

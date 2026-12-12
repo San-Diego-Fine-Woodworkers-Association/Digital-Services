@@ -68,7 +68,7 @@ export default async function Page() {
 
 Both helpers forward the browser's cookies to the auth app, which validates
 the session and (for `getCurrentUser`) returns the joined `proclass_users`
-or `volunteers` row.
+or `staff` row.
 
 Helpers that throw:
 
@@ -77,7 +77,7 @@ import { requireAuthenticated, requireClaim } from "@sdfwa/auth-client/server";
 
 await requireAuthenticated(cookieHeader);          // any signed-in user
 await requireClaim(cookieHeader, "member");         // holds an Active tier (paying)
-await requireClaim(cookieHeader, ["member", "volunteer"]); // members OR staff
+await requireClaim(cookieHeader, ["member", "staff"]);  // members OR staff
 await requireClaim(cookieHeader, "tier:gold");      // specific tier
 ```
 
@@ -101,13 +101,14 @@ The auth app normalizes ProClass' messy free-text `MembershipType`
 Gate on claims, not on the raw string:
 
 ```ts
-import { hasAnyClaim, hasAnyTier, isMember, getTier } from "@sdfwa/auth-client";
+import { hasAnyClaim, hasAnyTier, isMember, isStaff, getTier } from "@sdfwa/auth-client";
 
 const claims = session?.user.claims ?? [];
 
 isMember(claims);                       // any paid tier
+isStaff(claims);                        // signed in with an @sdfwa.org account
 hasAnyTier(claims, ["gold", "silver"]); // these tiers
-hasAnyClaim(claims, ["member", "volunteer"]); // members OR staff
+hasAnyClaim(claims, ["member", "staff"]);     // members OR staff
 
 // the typed level, for display / "which tier" (not gating)
 const tier = getTier(claims); // "gold" | ... | null
@@ -123,9 +124,19 @@ or `member` claim, so every tier check above fails for them. A "known members"
 area that should admit any signed-in person uses `requireAuthenticated`; a
 paid-only area uses `requireClaim("member")`.
 
+### The `staff` claim (formerly `volunteer`)
+
+People who sign in with an `@sdfwa.org` Google account carry the `"staff"`
+claim. Until the follow-up release that removes it, the auth app also emits
+the deprecated `"volunteer"` claim (and the deprecated `volunteer` field on
+`/api/user`, identical to `staff`). Gate with `isStaff(claims)` or
+`hasClaim(claims, "staff")` — the SDK accepts either claim name during the
+transition — and never with `"volunteer"`, which is about to mean something
+else in the volunteer-coordination app.
+
 ## Gating on Workspace groups
 
-Volunteers carry a `groups: string[]` array of bare `@sdfwa.org` Google Group
+Staff carry a `groups: string[]` array of bare `@sdfwa.org` Google Group
 names (the `@sdfwa.org` suffix is stripped — see `docs/workspace-groups.md`).
 Use `requireGroup` for server-side route protection:
 

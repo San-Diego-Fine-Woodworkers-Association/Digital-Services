@@ -23,7 +23,7 @@ ProClass│ api130.imperisoft│◄────────┤ /api/cron/proclas
 
                             /api/auth/sign-in/social/google  ──► Better-Auth Google flow
                                                                   ├── rejects unless profile.hd === "sdfwa.org"
-                                                                  └── on first sign-in: insert into volunteers
+                                                                  └── on first sign-in: insert into staff
 
   Consumer app (diw, shop-ops, future apps)
       ├── reads session cookie (Domain=.sdfwa.org)
@@ -37,10 +37,10 @@ A signed-in user lives in the Better-Auth `user` table with these SDFWA-specific
 additional fields. **These are internal** — `kind` in particular is never
 exposed to consumer apps:
 
-- `kind` — `"member"` (authenticated via ProClass) or `"volunteer"`
-  (authenticated via @sdfwa.org Google). This records *how someone signed in*,
-  not what they're entitled to. Used internally to route detail lookups and
-  revocation; **not emitted** in any public payload.
+- `accountOrigin` — `"proclass"` (authenticated via ProClass) or `"google"`
+  (authenticated via @sdfwa.org Google, i.e. staff). This records *how someone
+  signed in*, not what they're entitled to. Used internally to route detail
+  lookups and revocation; **not emitted** in any public payload.
 - `memberId` — only set for ProClass contacts; the ProClass `ContactId`.
 - `membership` — only set for ProClass contacts; the current Active ProClass
   membership type (e.g. `"Bronze"`, `"Shop - Gold Current"`). Null if the
@@ -53,7 +53,14 @@ app (`lib/auth/entitlement.ts`) and exposed on the session, JWT, and
 `/api/session`:
 
 - `claims: string[]` — the canonical entitlement set:
-  - `"volunteer"` — signed in via Google (staff).
+  - `"staff"` — signed in with an @sdfwa.org Google account. "Staff" is
+    SDFWA's word for anyone with an @sdfwa.org account (unpaid — it's a
+    nonprofit). It does **not** mean "a member who volunteers"; most members
+    volunteer and most of them have no @sdfwa.org account.
+  - `"volunteer"` — **deprecated** alias of `"staff"`, emitted alongside it for
+    one transition release so separately-deployed apps keep working. Do not
+    gate on it; `@sdfwa/auth-client` treats a legacy `"volunteer"` claim as
+    `"staff"`. It will be removed in a follow-up release.
   - `"member"` + `"tier:<level>"` — holds an Active ProClass tier. The level is
     normalized from the free-text `membership` string to one of
     `bronze | silver | gold | lifetime`.
@@ -72,14 +79,15 @@ claim. For the typed value (display / "which level"), use `getTier(claims)` from
 > member / tier X?" on `claims`. Consumers must never re-derive entitlement from
 > the raw `membership` string.
 
-A volunteer also has a row in `volunteers` keyed by the Better-Auth user id,
-with the Google `sub`. Members do **not** have a row in `volunteers`; their
-detail comes from `proclass_users` joined by `memberId`. Accounts are never
-auto-linked across the two flows even if the email matches.
+A staff user also has a row in `staff` (named `volunteers` before migration
+0008) keyed by the Better-Auth user id, with the Google `sub`. Members do
+**not** have a row in `staff`; their detail comes from `proclass_users` joined
+by `memberId`. Accounts are never auto-linked across the two flows even if the
+email matches.
 
 ### Workspace groups
 
-Volunteers also carry a `groups: string[]` — the bare names of the `@sdfwa.org`
+Staff also carry a `groups: string[]` — the bare names of the `@sdfwa.org`
 Google Groups they belong to (e.g. `"digital-services"`; the suffix is stripped at
 the boundary). The auth app reads them from the Admin SDK on sign-in and
 re-syncs lazily (≤10 min staleness) on subsequent session/JWT reads. Groups
@@ -106,12 +114,12 @@ A small in-memory sliding-window rate limiter caps sign-in attempts at
 5/identifier, 5/memberId, and 20/IP per 15 minutes. Acceptable for one Dokploy instance; if we
 scale out, promote to a `login_attempts` table.
 
-## Volunteer sign-in (Google SSO)
+## Staff sign-in (Google SSO)
 
 The Google provider is gated by `mapProfileToUser`: any Google profile whose
 hosted-domain claim (`hd`) is not `sdfwa.org` is rejected at the OAuth callback.
 Workspace "Internal" mode in the Google consent screen enforces the same rule
-upstream. A `databaseHooks.account.create.after` writes the volunteers row on
+upstream. A `databaseHooks.account.create.after` writes the `staff` row on
 first sign-in, using the Google `sub` from the `account` row that Better-Auth
 just persisted.
 
@@ -138,7 +146,7 @@ worst-case window between a member being deactivated in ProClass and losing
 access is one ETL cycle (default hourly) plus the next consumer-side
 request.
 
-For volunteers, the same hook re-syncs groups when the cached set is older
+For staff, the same hook re-syncs groups when the cached set is older
 than 10 minutes, and revokes the session if the Admin SDK reports the user no
 longer exists in Workspace (HTTP 404). Transient Admin API errors leave the
 session intact. Group **removals** propagate within ~10 minutes; account
@@ -169,7 +177,7 @@ browser.
 | `user`, `session`, `account`, `verification` | Better-Auth | Standard. |
 | `jwks` | Better-Auth jwt plugin | EdDSA key pair. |
 | `proclass_users` | ProClass ETL | Soft-deleted, never written from a sign-in path. |
-| `volunteers` | Google SSO hook | One row per `@sdfwa.org` user. |
+| `staff` | Google SSO hook | One row per `@sdfwa.org` user. Renamed from `volunteers` (migration 0008). |
 | `trusted_devices` | memberLoginPlugin | `(userId, deviceId)` composite key. |
 | `magic_link_tokens` | memberLoginPlugin | 15-min TTL, hashed tokens. |
 | `sync_runs` | ProClass ETL | Observability — status, counts, error. |

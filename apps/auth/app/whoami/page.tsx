@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 
 import { readDeviceId } from "@/lib/auth/device-id";
 import { getServerSession } from "@/lib/auth/get-session";
-import { db, trustedDevicesTable, user as userTable, volunteersTable } from "@/lib/db";
+import { db, staffTable, trustedDevicesTable, user as userTable } from "@/lib/db";
 
 export default async function WhoAmI() {
   const session = await getServerSession();
@@ -14,7 +14,7 @@ export default async function WhoAmI() {
     lastSeenAt: Date;
     userAgent: string | null;
   }> = [];
-  let volunteer: typeof volunteersTable.$inferSelect | null = null;
+  let staff: typeof staffTable.$inferSelect | null = null;
   let dbUser: typeof userTable.$inferSelect | null = null;
 
   if (session?.user?.id) {
@@ -35,12 +35,12 @@ export default async function WhoAmI() {
           .from(userTable)
           .where(eq(userTable.id, session.user.id))
       )[0] ?? null;
-    volunteer =
+    staff =
       (
         await db
           .select()
-          .from(volunteersTable)
-          .where(eq(volunteersTable.userId, session.user.id))
+          .from(staffTable)
+          .where(eq(staffTable.userId, session.user.id))
       )[0] ?? null;
   }
 
@@ -86,8 +86,8 @@ export default async function WhoAmI() {
           <Section title="trusted_devices">
             <Pre value={trustedDevices} />
           </Section>
-          <Section title="volunteers row">
-            <Pre value={volunteer ?? "(none)"} />
+          <Section title="staff row">
+            <Pre value={staff ?? "(none — not signed in with an @sdfwa.org account)"} />
           </Section>
         </>
       )}

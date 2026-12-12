@@ -1,3 +1,5 @@
+import { hasAnyClaim } from "./claims";
+import { normalizeClaims, normalizeCurrentUser } from "./compat";
 import type { CurrentUser, Session, SessionUser } from "./types";
 
 function authBaseUrl(): string {
@@ -22,7 +24,10 @@ export async function getServerSession(
   if (!res.ok) return null;
   const data = (await res.json()) as { user: SessionUser | null; expiresAt?: string };
   if (!data.user) return null;
-  return { user: data.user, expiresAt: data.expiresAt ?? "" };
+  return {
+    user: { ...data.user, claims: normalizeClaims(data.user.claims ?? []) },
+    expiresAt: data.expiresAt ?? "",
+  };
 }
 
 export async function getCurrentUser(cookieHeader: string): Promise<CurrentUser | null> {
@@ -31,7 +36,7 @@ export async function getCurrentUser(cookieHeader: string): Promise<CurrentUser 
     cache: "no-store",
   });
   if (!res.ok) return null;
-  return (await res.json()) as CurrentUser;
+  return normalizeCurrentUser((await res.json()) as CurrentUser);
 }
 
 /**
@@ -49,7 +54,7 @@ export async function requireAuthenticated(
 
 /**
  * Require the session to carry at least one of the listed claims (e.g.
- * `"member"`, `"volunteer"`, `"tier:gold"`). Throws "Unauthorized" when signed
+ * `"member"`, `"staff"`, `"tier:gold"`). Throws "Unauthorized" when signed
  * out and "Forbidden" when signed in without a matching claim. An empty
  * `claim` list is default-closed (always Forbidden) — use
  * `requireAuthenticated` for "signed in at all."
@@ -61,8 +66,7 @@ export async function requireClaim(
   const s = await getServerSession(cookieHeader);
   if (!s) throw new Error("Unauthorized");
   const allowed = Array.isArray(claim) ? claim : [claim];
-  const userClaims = s.user.claims ?? [];
-  if (allowed.length === 0 || !allowed.some((c) => userClaims.includes(c))) {
+  if (!hasAnyClaim(s.user.claims ?? [], allowed)) {
     throw new Error("Forbidden");
   }
   return s;

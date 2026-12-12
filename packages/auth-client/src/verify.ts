@@ -1,6 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import type { JWTPayload } from "jose";
 
+import { normalizeClaims } from "./compat";
 import type { SessionUser } from "./types";
 
 type JwksEntry = { jwks: ReturnType<typeof createRemoteJWKSet>; createdAt: number };
@@ -55,6 +56,6 @@ export function payloadToSessionUser(payload: VerifiedJwt): SessionUser {
     memberId: payload.memberId ?? null,
     membership: payload.membership ?? null,
     groups: payload.groups ?? [],
-    claims: payload.claims ?? [],
+    claims: normalizeClaims(payload.claims ?? []),
   };
 }

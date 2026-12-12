@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
-import { auth, syncVolunteerGroups } from "@/lib/auth";
-import { db, proclassUsersTable, volunteersTable } from "@/lib/db";
+import { auth, syncStaffGroups } from "@/lib/auth";
+import { db, proclassUsersTable, staffTable } from "@/lib/db";
 import { fetchUserGroups } from "@/lib/google/admin-client";
 import { log } from "@/lib/observability";
 
@@ -13,7 +13,7 @@ const GROUPS_STALE_MS = 10 * 60 * 1000;
  * Hot-path revocation + freshness check, run on every public session/JWT read.
  *
  * - Members: re-reads proclass_users.active; revokes if the ETL has soft-deleted them.
- * - Volunteers: re-syncs groups from Workspace when last_groups_sync_at is older
+ * - Staff: re-syncs groups from Workspace when last_groups_sync_at is older
  *   than GROUPS_STALE_MS, and revokes only if Workspace returns 404 (user removed).
  *   Transient Admin API errors do not revoke.
  *
@@ -48,9 +48,9 @@ export async function enforceActiveOrRevoke(
 
   if (u.accountOrigin === "google") {
     const [v] = await db
-      .select({ lastGroupsSyncAt: volunteersTable.lastGroupsSyncAt })
-      .from(volunteersTable)
-      .where(eq(volunteersTable.userId, u.id));
+      .select({ lastGroupsSyncAt: staffTable.lastGroupsSyncAt })
+      .from(staffTable)
+      .where(eq(staffTable.userId, u.id));
 
     const stale =
       !v?.lastGroupsSyncAt ||
@@ -60,13 +60,13 @@ export async function enforceActiveOrRevoke(
 
     const result = await fetchUserGroups(u.email);
     if (result.status === "ok") {
-      await syncVolunteerGroups(u.id, result.groups);
+      await syncStaffGroups(u.id, result.groups);
       return session;
     }
     if (result.status === "not_found") {
       const ctx = await auth.$context;
       await ctx.internalAdapter.deleteSession(session.session.token);
-      log("warn", "session_revoked_volunteer_not_in_workspace", {
+      log("warn", "session_revoked_staff_not_in_workspace", {
         userId: u.id,
         email: u.email,
       });

@@ -16,16 +16,16 @@ export const user = pgTable("user", {
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
   // How the user authenticated — identity origin ONLY, never authorization.
-  // "proclass" (member login) | "google" (volunteer SSO). Used internally to
-  // route detail lookups, revocation, and the `volunteer` claim. Not exposed
+  // "proclass" (member login) | "google" (staff SSO). Used internally to
+  // route detail lookups, revocation, and the `staff` claim. Not exposed
   // in any public payload; authorize on `claims` / `tier`, not on this.
   accountOrigin: text("account_origin"),
   memberId: text("member_id").unique(),
   membership: text("membership"),
-  // Mirror of volunteers.groups, JSON-stringified, so Better-Auth carries
+  // Mirror of staff.groups, JSON-stringified, so Better-Auth carries
   // groups on the user object without any session-build-time DB query
   // (which triggers an RSC Flight bug under Next 16.1.6 + Turbopack).
-  // Kept in sync transactionally with volunteers.groups.
+  // Kept in sync transactionally with staff.groups.
   groupsJson: text("groups_json").notNull().default("[]"),
 });
 

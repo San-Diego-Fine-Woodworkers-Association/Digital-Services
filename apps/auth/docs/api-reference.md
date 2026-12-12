@@ -128,7 +128,10 @@ Cheap session summary for client hooks. Always 200.
 Authorize on `claims`, not on account origin — `kind` is not exposed. The claim
 set is:
 
-- `"volunteer"` — signed in via Google (staff).
+- `"staff"` — signed in with an @sdfwa.org Google account.
+- `"volunteer"` — **deprecated** alias of `"staff"`, emitted alongside it for
+  one release only. Don't gate on it (the SDK's `isStaff` / `hasClaim(…,
+  "staff")` accept either while the alias exists).
 - `"member"` + `"tier:<level>"` — holds an Active ProClass tier (i.e. paying).
   The level is one of `bronze | silver | gold | lifetime`, normalized from the
   raw `membership` string.
@@ -147,7 +150,8 @@ Or `{ "user": null }` when signed out.
 
 Signed-in user joined with the appropriate detail row. One flat shape;
 discriminate on which detail object is non-null (`member` for ProClass
-contacts, `volunteer` for Google staff). `kind` is not exposed.
+contacts, `staff` for @sdfwa.org Google sign-ins). `accountOrigin` is not
+exposed.
 
 ```json
 {
@@ -160,7 +164,8 @@ contacts, `volunteer` for Google staff). `kind` is not exposed.
   "groups": ["digital-services", ...],
   "claims": ["member", "tier:gold", ...],
   "member": { /* full proclass_users row, or null */ },
-  "volunteer": { /* full volunteers row including its own `groups`, or null */ }
+  "staff": { /* full staff row including its own `groups`, or null */ },
+  "volunteer": { /* DEPRECATED: same object as `staff`, for one release */ }
 }
 ```
 
@@ -170,7 +175,7 @@ entitled.
 
 `firstName` / `lastName` are a uniform top-level convenience for consumers that
 just want to render a given name. For ProClass members they come from the synced
-`proclass_users` columns; for volunteers (and any member with empty ProClass name
+`proclass_users` columns; for staff (and any member with empty ProClass name
 fields) they're split from `name` (first token / remainder, so `lastName` may be
 `""`). The per-source detail (`member.firstName`, etc.) remains available.
 

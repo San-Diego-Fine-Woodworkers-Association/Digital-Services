@@ -5,6 +5,26 @@ activity data out to GoHighLevel (GHL), SDFWA's CRM.
 
 ## Language
 
+### Identity (who signs in)
+
+**Member**:
+A ProClass contact who signs in with username/email + Member ID (magic-link
+device trust). Session carries `memberId`; the `member` + `tier:<level>` claims
+are present only when they hold an Active ProClass tier.
+
+**Staff**:
+Anyone with an `@sdfwa.org` Google Workspace account, signed in via Google.
+Unpaid — SDFWA is a nonprofit; "staff" just means "has an @sdfwa.org account."
+Claim `staff`, table `staff`, plus Workspace `groups`. Every staff person is
+also a member, but the two logins are separate identities and are never
+auto-linked by email.
+_Avoid_: "volunteer" for this group. Most members volunteer and only some have
+@sdfwa.org accounts; in the upcoming volunteer-coordination app "volunteer"
+means "a member who holds a volunteer role." The old `volunteer` claim is a
+deprecated alias for one release only.
+
+### ProClass
+
 **Program** (ProClass Program):
 ProClass's own term for anything schedulable — a class, a shop-equipment slot,
 a SIG meetup, a safety orientation, etc. Categorized by `ProgramType.Description`
