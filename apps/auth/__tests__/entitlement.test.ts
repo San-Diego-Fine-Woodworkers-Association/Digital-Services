@@ -39,10 +39,16 @@ describe("deriveEntitlement", () => {
     expect(e.claims).toEqual([]);
   });
 
-  test("google volunteer: volunteer claim, no tier", () => {
+  test("google staff: staff claim plus deprecated volunteer alias, no tier", () => {
     const e = deriveEntitlement("google", null);
     expect(e.tier).toBeNull();
-    expect(e.claims).toEqual(["volunteer"]);
+    expect(e.claims).toEqual(["staff", "volunteer"]);
+  });
+
+  test("staff claim never implies member or a tier", () => {
+    const e = deriveEntitlement("google", null);
+    expect(e.claims).not.toContain("member");
+    expect(e.claims.some((c) => c.startsWith("tier:"))).toBe(false);
   });
 
   test("unknown active membership yields no member claim", () => {
@@ -50,8 +56,10 @@ describe("deriveEntitlement", () => {
     expect(e.claims).toEqual([]);
   });
 
-  test("only 'google' origin grants the volunteer claim (fail-closed)", () => {
+  test("only 'google' origin grants the staff claim (fail-closed)", () => {
     expect(deriveEntitlement("volunteer", null).claims).toEqual([]);
+    expect(deriveEntitlement("staff", null).claims).toEqual([]);
+    expect(deriveEntitlement("proclass", null).claims).not.toContain("staff");
     expect(deriveEntitlement(null, null).claims).toEqual([]);
   });
 });

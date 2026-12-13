@@ -17,6 +17,15 @@
  * must not await.
  */
 
+/** Claim for people signed in with an @sdfwa.org Google account. */
+export const STAFF_CLAIM = "staff";
+
+/**
+ * @deprecated Pre-rename name of {@link STAFF_CLAIM}. Emitted for one
+ * transition release only.
+ */
+export const LEGACY_STAFF_CLAIM = "volunteer";
+
 /** Colloquial membership tiers. Kept in sync with auth-client's `Tier`. */
 export type Tier = "bronze" | "silver" | "gold" | "lifetime";
 
@@ -44,7 +53,12 @@ export type Entitlement = { tier: Tier | null; claims: string[] };
 /**
  * Compute the public `tier` + `claims` for a user.
  *
- * - `volunteer` — present iff they authenticated via Google (`accountOrigin`).
+ * - `staff` — present iff they authenticated via @sdfwa.org Google
+ *   (`accountOrigin === "google"`). "Staff" = has an @sdfwa.org account; it
+ *   does not mean "a member who volunteers".
+ * - `volunteer` — DEPRECATED alias of `staff`, emitted alongside it for one
+ *   release so separately-deployed consumer apps (and the WordPress plugin)
+ *   keep working while they move to `staff`.
  * - `member` + `tier:<level>` — present iff they hold an Active ProClass tier.
  *
  * `accountOrigin` is read here (identity) but never emitted; only its derived
@@ -56,7 +70,12 @@ export function deriveEntitlement(
 ): Entitlement {
   const tier = deriveTier(membership);
   const claims: string[] = [];
-  if (accountOrigin === "google") claims.push("volunteer");
+  if (accountOrigin === "google") {
+    claims.push(STAFF_CLAIM);
+    // TODO(staff-claim-rename): stop emitting the legacy claim once every
+    // consumer reads `staff` (see the PR that introduced STAFF_CLAIM).
+    claims.push(LEGACY_STAFF_CLAIM);
+  }
   if (tier) claims.push("member", `tier:${tier}`);
   return { tier, claims };
 }

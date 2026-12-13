@@ -1,8 +1,9 @@
 # Workspace groups
 
-Lets a Google Workspace admin grant a volunteer access to a feature or app by
+Lets a Google Workspace admin grant a staff user (anyone with an `@sdfwa.org`
+account) access to a feature or app by
 adding them to a Google Group (e.g. `digital-services@sdfwa.org`). The auth app reads
-each volunteer's groups from the Admin SDK, strips the `@sdfwa.org` suffix,
+each staff user's groups from the Admin SDK, strips the `@sdfwa.org` suffix,
 and stamps the bare names (`digital-services`, `shop-managers`, …) onto the session
 and the JWT, so consumer apps can gate features without their own role tables.
 
@@ -13,17 +14,17 @@ Google sign-in
    │
    ▼
 databaseHooks.account.create.after
-   │  ── upsert volunteers row
+   │  ── upsert staff row
    │  ── fetchUserGroups(email) via Admin SDK
    ▼
-volunteers.groups + last_groups_sync_at  (Postgres text[])
+staff.groups + last_groups_sync_at  (Postgres text[])
    │
    ▼
 customSession enriches every session payload with groups
    │
    ▼
 GET /api/session  → groups in `user`
-GET /api/user     → groups on volunteer + top-level
+GET /api/user     → groups on staff + top-level
 POST /api/auth/jwt-refresh → groups claim in JWT
    │
    ▼
@@ -33,7 +34,7 @@ POST /api/auth/jwt-refresh → groups claim in JWT
 Sync runs in two places:
 
 1. **On every Google sign-in** via the `account.create.after` hook (after the
-   volunteer row upsert). A failure here never blocks sign-in — groups stay at
+   staff row upsert). A failure here never blocks sign-in — groups stay at
    the last-known value and the staleness re-sync below picks it up later.
 2. **On-demand inside `enforceActiveOrRevoke`** (which runs on every public
    session/JWT read). If `last_groups_sync_at` is null or older than 10 minutes,
@@ -107,9 +108,9 @@ Useful for local dev without service-account creds.
 
 | Trigger | What happens |
 | --- | --- |
-| Volunteer Google sign-in | Sync; on success update `groups` + `last_groups_sync_at`. |
+| Staff Google sign-in | Sync; on success update `groups` + `last_groups_sync_at`. |
 | Any `/api/session` or `/api/user` read | If `last_groups_sync_at` is null or > 10 min old, re-sync inline before returning. |
-| Admin SDK 404 (user removed from Workspace) | Better-Auth session deleted, structured log `session_revoked_volunteer_not_in_workspace`. |
+| Admin SDK 404 (user removed from Workspace) | Better-Auth session deleted, structured log `session_revoked_staff_not_in_workspace` (was `session_revoked_volunteer_not_in_workspace` before the staff rename). |
 | Admin SDK 5xx or timeout | Session left intact, log `google_admin_groups_fetch_failed`; staleness retries on next request. |
 
 Revocation lag for a user removed from a group:
@@ -140,6 +141,10 @@ if (!hasGroup(session.user.groups, "digital-services")) return null;
 
 Reference page: `apps/diw/app/whoami/admin-only/page.tsx`.
 
+The auth app gates its own admin screen (`/admin/links`, staff ↔ member
+links) on the same `digital-services` group (`ADMIN_GROUP` in
+`lib/auth/staff-session.ts`).
+
 ## Common failures
 
 | Symptom | Cause |
@@ -148,8 +153,8 @@ Reference page: `apps/diw/app/whoami/admin-only/page.tsx`.
 | Log: `google_admin_token_exchange_failed` with `unauthorized_client` | DWD not authorized in Workspace admin console; wrong Client ID (must be the service account's numeric OAuth client ID, not its email); or wrong scope listed there. |
 | Log: `google_admin_token_exchange_failed` with `invalid_grant` | Impersonation subject is suspended, doesn't exist, or is a group/alias rather than a real user. |
 | Log: `google_admin_groups_fetch_failed` with status 403 `"Not Authorized to access this resource/api"` | Either the Admin SDK API is not enabled in the GCP project, or the impersonation subject lacks an admin role with Groups → Read. Setup steps 2 and 7. |
-| Volunteer signs in but `groups` is `[]` | Either DWD not set up yet, or the user is not in any `@sdfwa.org` group. Test with `/api/Contacts`-style direct call via the script in [verification](#verification). |
-| `session_revoked_volunteer_not_in_workspace` for an active user | Impersonation subject lacks permission to read other users (rare — promote them or pick a different subject). |
+| Staff user signs in but `groups` is `[]` | Either DWD not set up yet, or the user is not in any `@sdfwa.org` group. Test with `/api/Contacts`-style direct call via the script in [verification](#verification). |
+| `session_revoked_staff_not_in_workspace` for an active user | Impersonation subject lacks permission to read other users (rare — promote them or pick a different subject). |
 
 ## Verification
 

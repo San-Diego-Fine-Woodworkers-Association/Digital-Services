@@ -1,6 +1,7 @@
 # Google OAuth setup
 
-The volunteer flow lets any `@sdfwa.org` Google Workspace user sign in. This
+The staff flow lets any `@sdfwa.org` Google Workspace user sign in ("staff"
+is SDFWA's word for anyone with an `@sdfwa.org` account). This
 doc walks through provisioning the OAuth client.
 
 ## What we rely on
@@ -66,8 +67,9 @@ End-to-end test (browser, can't be curled):
 2. Enter `you@sdfwa.org`. The form should swap to a "Continue with Google"
    button (no Member ID input).
 3. Click → Google consent → bounced back.
-4. `/whoami` should show `kind: "volunteer"`, a `volunteers` table row with
-   your Google `sub`, and an `account` row with `provider_id: "google"`.
+4. `/whoami` should show `claims: ["staff", "volunteer"]` (`"volunteer"` is a
+   deprecated alias emitted for one release), a `staff` table row with your
+   Google `sub`, and an `account` row with `provider_id: "google"`.
 
 If a non-Workspace `@gmail.com` user tries:
 
@@ -75,9 +77,9 @@ If a non-Workspace `@gmail.com` user tries:
 - If it's **External**, our `mapProfileToUser` throws and Better-Auth
   surfaces an error to the user.
 
-## Workspace groups (volunteer entitlements)
+## Workspace groups (staff entitlements)
 
-The OAuth client above only handles sign-in. To also read each volunteer's
+The OAuth client above only handles sign-in. To also read each staff user's
 Google Groups for group-based access control, set up a separate **service
 account with Domain-Wide Delegation** — no additional user-facing scopes are
 added; the DWD flow is server-to-server. See

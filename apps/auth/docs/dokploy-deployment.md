@@ -32,7 +32,7 @@ DATABASE_CONNECTION_STRING="postgres://…/auth" bun run db:migrate --filter=aut
 ```
 
 Confirm the 10 tables (`user`, `session`, `account`, `verification`, `jwks`,
-`proclass_users`, `volunteers`, `trusted_devices`, `magic_link_tokens`,
+`proclass_users`, `staff` (named `volunteers` before migration 0008), `trusted_devices`, `magic_link_tokens`,
 `sync_runs`) exist.
 
 ## 3. Dokploy application
@@ -161,7 +161,7 @@ GitHub Actions will:
 | Visit `https://auth.sdfwa.org/whoami` | Logged in details displayed, otherwise (not signed in). |
 | Visit `https://auth.sdfwa.org/api/cron/proclass-sync` (no auth) | 401. |
 | Member flow with a real ProClass member | Email arrives; original tab signs in via polling. |
-| Volunteer flow with a real `@sdfwa.org` Google account | `kind: "volunteer"`, `volunteers` row inserted. |
+| Staff flow with a real `@sdfwa.org` Google account | `claims` include `"staff"`, `staff` row inserted. |
 | From `https://diw.sdfwa.org/whoami` | Renders signed-in user using the `.sdfwa.org` cookie. |
 | After 1 hour, `SELECT … FROM sync_runs ORDER BY started_at DESC LIMIT 1` | `status='ok'`, reasonable counts. |
 
@@ -180,6 +180,6 @@ image will not invalidate user JWTs.
 | --- | --- |
 | `/api/auth/sign-in/social` 500s with "missing clientId or clientSecret" | `GOOGLE_CLIENT_ID` / `_SECRET` not set in Dokploy. |
 | Magic-link email never arrives | Resend domain unverified, or `EMAIL_FROM` uses a domain you haven't verified. |
-| Volunteers can sign in but no `volunteers` row appears | Likely `databaseHooks.account.create.after` failed silently — check structured logs for `volunteers` insert errors. |
+| Staff can sign in but no `staff` row appears | Likely `databaseHooks.account.create.after` failed silently — check structured logs for `staff` insert errors. |
 | Session cookie isn't sent to `diw.sdfwa.org` | `COOKIE_DOMAIN` is missing the leading dot, or is set to `auth.sdfwa.org`. Must be `.sdfwa.org`. |
 | All members 401 after ETL run | `proclass_users.active` is all `false` — likely an upstream ProClass schema change made the run "deactivate everything." Look at `sync_runs.error_message` and the contact response shape. |

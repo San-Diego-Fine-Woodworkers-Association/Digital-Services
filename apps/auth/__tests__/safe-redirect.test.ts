@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
-import { safeRedirect } from "@/lib/safe-redirect";
+import { safeRedirect, validateRedirect } from "@/lib/safe-redirect";
 
 const ORIGINAL_DEFAULT = process.env.POST_LOGIN_DEFAULT_REDIRECT;
 
@@ -67,5 +67,44 @@ describe("safeRedirect", () => {
 
   test("rejects garbage", () => {
     expect(safeRedirect("not a url")).toBe("https://www.sdfwa.org");
+  });
+
+  test("rejects backslash and control-character host escapes", () => {
+    // Each of these would land on evil.example once a browser / new URL()
+    // resolves it against the auth origin.
+    expect(safeRedirect("/\\evil.example")).toBe("https://www.sdfwa.org");
+    expect(safeRedirect("/\\/evil.example")).toBe("https://www.sdfwa.org");
+    expect(safeRedirect("/\t/evil.example")).toBe("https://www.sdfwa.org");
+    expect(safeRedirect("/\n/evil.example")).toBe("https://www.sdfwa.org");
+    expect(safeRedirect("https://www.sdfwa.org\\@evil.example/")).toBe(
+      "https://www.sdfwa.org",
+    );
+  });
+
+  test("rejects credentials in absolute URLs", () => {
+    expect(safeRedirect("https://user:pw@diw.sdfwa.org/")).toBe(
+      "https://www.sdfwa.org",
+    );
+  });
+
+  test("normalizes relative paths without changing their meaning", () => {
+    expect(safeRedirect("/a/../b?x=1#h")).toBe("/b?x=1#h");
+  });
+});
+
+describe("validateRedirect", () => {
+  test("returns null (no fallback) for missing or unsafe targets", () => {
+    expect(validateRedirect(undefined)).toBeNull();
+    expect(validateRedirect("")).toBeNull();
+    expect(validateRedirect("https://evil.example/")).toBeNull();
+    expect(validateRedirect("//evil.example")).toBeNull();
+    expect(validateRedirect("/\\evil.example")).toBeNull();
+  });
+
+  test("returns safe targets unchanged", () => {
+    expect(validateRedirect("https://volunteer.sdfwa.org/shifts?x=1")).toBe(
+      "https://volunteer.sdfwa.org/shifts?x=1",
+    );
+    expect(validateRedirect("/whoami")).toBe("/whoami");
   });
 });

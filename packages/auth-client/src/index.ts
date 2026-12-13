@@ -3,8 +3,8 @@ export type {
   MemberDetail,
   Session,
   SessionUser,
+  StaffDetail,
   Tier,
-  VolunteerDetail,
 } from "./types";
 export { payloadToSessionUser, verifyJwt, type VerifiedJwt } from "./verify";
 export { hasGroup, hasAnyGroup, hasAllGroups } from "./groups";
@@ -13,6 +13,15 @@ export {
   hasAnyClaim,
   hasAllClaims,
   isMember,
+  isStaff,
   hasAnyTier,
   getTier,
 } from "./claims";
+export {
+  STAFF_CLAIM,
+  LEGACY_STAFF_CLAIM,
+  normalizeClaims,
+  normalizeCurrentUser,
+  normalizeSessionUser,
+} from "./compat";
+export { getLinkedMemberId, linkUrl, LinkRequiredError } from "./link";

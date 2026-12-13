@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 import { enforceActiveOrRevoke } from "@/lib/auth/enforce-active";
 import { getServerSession } from "@/lib/auth/get-session";
-import { db, proclassUsersTable, volunteersTable } from "@/lib/db";
+import { db, proclassUsersTable, staffTable } from "@/lib/db";
 import { splitName } from "@/lib/name";
 
 export async function GET() {
@@ -14,8 +14,8 @@ export async function GET() {
   }
 
   // `accountOrigin` is read internally to pick which detail row to attach; it
-  // is not emitted. Consumers discriminate on which of member/volunteer is
-  // non-null, and authorize on `claims` / `tier`.
+  // is not emitted. Consumers discriminate on which of member/staff is
+  // non-null, and authorize on `claims`.
   const u = session.user as typeof session.user & {
     accountOrigin?: string | null;
     memberId?: string | null;
@@ -23,24 +23,35 @@ export async function GET() {
   const s = session as typeof session & {
     claims?: string[];
     groups?: string[];
+    linkedMemberId?: string | null;
   };
 
   let member = null;
-  let volunteer = null;
+  let staff = null;
+  // Staff only: the linked member's detail, kept separate from `member` so a
+  // staff login is never mistaken for a member login.
+  let linkedMember = null;
+  const linkedMemberId = s.linkedMemberId ?? null;
   if (u.accountOrigin === "proclass" && u.memberId) {
     [member] = await db
       .select()
       .from(proclassUsersTable)
       .where(eq(proclassUsersTable.memberId, u.memberId));
   } else if (u.accountOrigin === "google") {
-    [volunteer] = await db
+    [staff] = await db
       .select()
-      .from(volunteersTable)
-      .where(eq(volunteersTable.userId, u.id));
+      .from(staffTable)
+      .where(eq(staffTable.userId, u.id));
+    if (linkedMemberId) {
+      [linkedMember] = await db
+        .select()
+        .from(proclassUsersTable)
+        .where(eq(proclassUsersTable.memberId, linkedMemberId));
+    }
   }
 
   // Uniform top-level first/last name. Members get clean ProClass columns;
-  // everyone else (volunteers, or members with empty ProClass names) is split
+  // everyone else (staff, or members with empty ProClass names) is split
   // from the single display name.
   let firstName: string | null = null;
   let lastName: string | null = null;
@@ -63,6 +74,12 @@ export async function GET() {
     claims: s.claims ?? [],
     groups: s.groups ?? [],
     member: member ?? null,
-    volunteer: volunteer ?? null,
+    staff: staff ?? null,
+    linkedMemberId,
+    linkedMember: linkedMember ?? null,
+    // DEPRECATED: pre-rename name of `staff`, kept for one release so
+    // separately-deployed consumers keep working.
+    // TODO(staff-claim-rename): remove together with the "volunteer" claim.
+    volunteer: staff ?? null,
   });
 }

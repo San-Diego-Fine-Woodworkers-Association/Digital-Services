@@ -17,7 +17,7 @@ import { authClient } from "@/lib/auth-client";
 
 type Mode = "credentials" | "magic_link_pending";
 
-const VOLUNTEER_DOMAIN = "@sdfwa.org";
+const STAFF_DOMAIN = "@sdfwa.org";
 const PROCLASS_LOGIN_URL = "https://reg130.imperisoft.com/sdfwa/Login/Registration.aspx";
 const POLL_INTERVAL_MS = 2_000;
 const POLL_TIMEOUT_MS = 10 * 60 * 1000;
@@ -33,8 +33,8 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [forceMember, setForceMember] = useState(false);
 
-  const isVolunteer =
-    !forceMember && identifier.trim().toLowerCase().endsWith(VOLUNTEER_DOMAIN);
+  const isStaff =
+    !forceMember && identifier.trim().toLowerCase().endsWith(STAFF_DOMAIN);
 
   async function handleMemberSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -105,7 +105,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
             }}
           />
         ) : (
-          <form onSubmit={isVolunteer ? (e) => { e.preventDefault(); handleGoogleClick(); } : handleMemberSubmit}>
+          <form onSubmit={isStaff ? (e) => { e.preventDefault(); handleGoogleClick(); } : handleMemberSubmit}>
             <div className="flex w-full flex-col gap-5">
               <div className="flex flex-col items-center gap-2 text-center">
                 <h1 className="text-lg font-thin mb-2" style={{ fontFamily: "Cardo, Franklin Gothic" }}>
@@ -180,7 +180,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                 }}
               />
 
-              {isVolunteer ? (
+              {isStaff ? (
                 <>
                   <div className="flex w-full flex-col gap-2">
                     <Button
@@ -192,6 +192,9 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                     >
                       {submitting ? "Redirecting…" : "Continue with Google"}
                     </Button>
+                    <p className="text-center text-muted-foreground text-xs">
+                      SDFWA staff accounts ({STAFF_DOMAIN}) sign in with Google.
+                    </p>
                   </div>
                   <button
                     type="button"

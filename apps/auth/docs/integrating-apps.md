@@ -68,7 +68,7 @@ export default async function Page() {
 
 Both helpers forward the browser's cookies to the auth app, which validates
 the session and (for `getCurrentUser`) returns the joined `proclass_users`
-or `volunteers` row.
+or `staff` row.
 
 Helpers that throw:
 
@@ -77,7 +77,7 @@ import { requireAuthenticated, requireClaim } from "@sdfwa/auth-client/server";
 
 await requireAuthenticated(cookieHeader);          // any signed-in user
 await requireClaim(cookieHeader, "member");         // holds an Active tier (paying)
-await requireClaim(cookieHeader, ["member", "volunteer"]); // members OR staff
+await requireClaim(cookieHeader, ["member", "staff"]);  // members OR staff
 await requireClaim(cookieHeader, "tier:gold");      // specific tier
 ```
 
@@ -101,13 +101,14 @@ The auth app normalizes ProClass' messy free-text `MembershipType`
 Gate on claims, not on the raw string:
 
 ```ts
-import { hasAnyClaim, hasAnyTier, isMember, getTier } from "@sdfwa/auth-client";
+import { hasAnyClaim, hasAnyTier, isMember, isStaff, getTier } from "@sdfwa/auth-client";
 
 const claims = session?.user.claims ?? [];
 
 isMember(claims);                       // any paid tier
+isStaff(claims);                        // signed in with an @sdfwa.org account
 hasAnyTier(claims, ["gold", "silver"]); // these tiers
-hasAnyClaim(claims, ["member", "volunteer"]); // members OR staff
+hasAnyClaim(claims, ["member", "staff"]);     // members OR staff
 
 // the typed level, for display / "which tier" (not gating)
 const tier = getTier(claims); // "gold" | ... | null
@@ -123,9 +124,67 @@ or `member` claim, so every tier check above fails for them. A "known members"
 area that should admit any signed-in person uses `requireAuthenticated`; a
 paid-only area uses `requireClaim("member")`.
 
+### The `staff` claim (formerly `volunteer`)
+
+People who sign in with an `@sdfwa.org` Google account carry the `"staff"`
+claim. Until the follow-up release that removes it, the auth app also emits
+the deprecated `"volunteer"` claim (and the deprecated `volunteer` field on
+`/api/user`, identical to `staff`). Gate with `isStaff(claims)` or
+`hasClaim(claims, "staff")` — the SDK accepts either claim name during the
+transition — and never with `"volunteer"`, which is about to mean something
+else in the volunteer-coordination app.
+
+## Staff who are also members (`linkedMemberId`)
+
+A staff (@sdfwa.org) login and the same person's member login are separate
+identities: a staff session has `memberId: null` and no `member`/tier claims.
+If a staff-only feature needs to know **which member** the staff user is (e.g.
+volunteer-coordination supervisors), use the link instead:
+
+```ts
+import { redirect } from "next/navigation";
+import { requireLinkedMember } from "@sdfwa/auth-client/server";
+
+// Server Component / server action
+const memberId = await requireLinkedMember(cookieHeader, {
+  returnTo: `${process.env.APP_BASE_URL}/supervise`, // absolute, on your app
+  redirect, // unlinked staff → auth's /link, then back to returnTo
+});
+```
+
+`requireLinkedMember` throws `"Unauthorized"` when signed out and
+`"Forbidden"` when the session isn't staff (member logins should use
+`session.user.memberId`). Without a `redirect` function it throws a
+`LinkRequiredError` whose `.url` is the `/link` URL.
+
+Pure helpers (middleware / client safe):
+
+```ts
+import { getLinkedMemberId, linkUrl } from "@sdfwa/auth-client";
+
+const linked = getLinkedMemberId(session); // string | null
+const href = linkUrl(`${appBaseUrl}/supervise`, { authBaseUrl }); // auth /link?returnTo=…
+```
+
+For the member's details, `getCurrentUser()` returns them under
+`linkedMember` (never under `member`). Check `linkedMember.active` if lapsed
+ProClass contacts shouldn't get in.
+
+Notes:
+
+- The link is proven by the member magic-link email (or set by a Digital
+  Services admin at `/admin/links`); apps never see member emails or a member
+  list through it.
+- Don't treat `linkedMemberId` as a member login: don't give a staff user
+  member-only access because they're linked. Gate on claims as usual.
+- Local JWT verification: `linkedMemberId` is in the JWT payload; a token
+  minted before the user linked carries `null` until the next
+  `/api/auth/jwt-refresh` (≤15 min). Cookie-forwarding helpers see changes
+  immediately.
+
 ## Gating on Workspace groups
 
-Volunteers carry a `groups: string[]` array of bare `@sdfwa.org` Google Group
+Staff carry a `groups: string[]` array of bare `@sdfwa.org` Google Group
 names (the `@sdfwa.org` suffix is stripped — see `docs/workspace-groups.md`).
 Use `requireGroup` for server-side route protection:
 
@@ -149,7 +208,7 @@ if (!hasGroup(session.user.groups, "digital-services")) return null;
 All predicates are default-closed: empty `userGroups` or empty
 `allowed`/`required` returns false. Comparisons are case-sensitive — compare
 against lowercase constants. The canonical admin group for digital services
-work (used by diw's admin pages and the auth app's own `/whoami/admin-only`)
+work (used by diw's admin pages and the auth app's own `/admin/links`)
 is `"digital-services"`. For the Workspace admin setup, see
 `docs/workspace-groups.md` in the auth app.
 
@@ -227,7 +286,7 @@ to the auth app, mint a JWT once and verify locally:
 import { verifyJwt } from "@sdfwa/auth-client";
 
 const payload = await verifyJwt(token, { authBaseUrl: process.env.AUTH_BASE_URL });
-// { sub, email, memberId, membership, claims, groups, exp, iss, aud }
+// { sub, email, memberId, membership, claims, groups, linkedMemberId, exp, iss, aud }
 // Use payloadToSessionUser(payload) to get the same SessionUser shape as /api/session.
 ```
 
