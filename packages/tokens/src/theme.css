@@ -155,45 +155,55 @@
 
 /*
  * WCoSD brand palette (Woodworking Community of San Diego, brand identity
- * 3.1 by Harry Decker, Dec 2026). The deck names six colors.
- *
- * Sampled from the brand's own artwork (logo + email template):
- *   sawdust, veneer, walnut
- * PROVISIONAL — not yet confirmed against the deck's swatch page, picked to
- * fit their names and the rest of the palette:
- *   redwood, forest, yakisugi
- * Replace with the deck's exact values when we have them; everything below
- * references these, so that is a one-place change.
+ * 3.1 by Harry Decker, Dec 2026, "Color palette + hues" page). Each color
+ * comes as tint / base / shade, sampled from the deck's swatches.
  */
 :root {
-  --brand-sawdust: #f1e9d4;
-  --brand-veneer: #b78e60;
-  --brand-walnut: #3c2f26;
-  --brand-redwood: #8a3b26; /* provisional */
-  --brand-forest: #2e4a3b; /* provisional */
-  --brand-yakisugi: #1e1a17; /* provisional */
+  --brand-sawdust-tint: #fcf2e7;
+  --brand-sawdust: #fbeedf;
+  --brand-sawdust-shade: #c0b5a9;
+  --brand-veneer-tint: #eaccb4;
+  --brand-veneer: #e3bc9b;
+  --brand-veneer-shade: #ae8f76;
+  --brand-redwood-tint: #e0846c;
+  --brand-redwood: #d65c3b;
+  --brand-redwood-shade: #a4472e;
+  --brand-walnut-tint: #7f6a5c;
+  --brand-walnut: #553926;
+  --brand-walnut-shade: #432d1e;
+  --brand-forest-tint: #54706d;
+  --brand-forest: #1b413d;
+  --brand-forest-shade: #18332f;
+  --brand-yakisugi-tint: #5a5758;
+  --brand-yakisugi: #241f21;
+  --brand-yakisugi-shade: #1f1a1a;
 }
 
 /*
  * Semantic tokens. Contrast ratios (WCAG 2.2) noted where they matter;
  * AA needs 4.5:1 for text, 3:1 for control borders and focus rings.
+ * Redwood base is 3.9:1 against white and 4.2:1 against yakisugi, so it is
+ * used for accents, rings and large type only; text-sized redwood uses the
+ * shade (5.7:1 on background).
  */
 :root,
 [data-theme="light"] {
-  --background: #fbf8f1; /* paper: sawdust, lifted */
-  --foreground: var(--brand-yakisugi); /* 16.3:1 */
-  --card: #fffdf9;
+  --background: #fdf8f2; /* sawdust, lifted toward white */
+  --foreground: var(--brand-yakisugi); /* 15.4:1 */
+  --card: #fffcf8;
   --card-foreground: var(--brand-yakisugi);
-  --popover: #fffdf9;
+  --popover: #fffcf8;
   --popover-foreground: var(--brand-yakisugi);
   --primary: var(--brand-walnut);
-  --primary-foreground: var(--brand-sawdust); /* 10.7:1 */
+  --primary-foreground: var(--brand-sawdust-tint); /* 9.5:1 */
   --secondary: var(--brand-forest);
-  --secondary-foreground: var(--brand-sawdust); /* 8.0:1 */
+  --secondary-foreground: var(--brand-sawdust-tint); /* 10.2:1 */
   --muted: var(--brand-sawdust);
-  --muted-foreground: #6b5f53; /* 5.9:1 on background, 5.1:1 on muted */
-  --accent: #eadfc6;
-  --accent-foreground: var(--brand-walnut); /* 9.8:1 */
+  --muted-foreground: #6e5f55; /* 5.8:1 on background, 5.4:1 on muted */
+  --accent: var(--brand-veneer-tint);
+  --accent-foreground: var(--brand-walnut); /* 6.9:1 */
+  --highlight: var(--brand-redwood);
+  --highlight-strong: var(--brand-redwood-shade); /* text-safe, 5.7:1 */
   /* Status red stays a true red, distinct from brand redwood. 4.88:1 */
   --destructive: oklch(0.55 0.1936 33.339);
   --destructive-foreground: oklch(1 0 0);
@@ -203,22 +213,22 @@
   --success-foreground: oklch(1 0 0);
   --info: oklch(0.451 0.1577 259.8102);
   --info-foreground: oklch(1 0 0);
-  --border: #cbbba3; /* decorative dividers only */
-  --input: #8f8170; /* form-control border, 3.6:1 */
-  --ring: #8a6438; /* veneer, deepened for 5.0:1 */
+  --border: var(--brand-sawdust-shade); /* decorative dividers only */
+  --input: var(--brand-walnut-tint); /* form-control border, 4.8:1 */
+  --ring: var(--brand-redwood-shade); /* 5.7:1 */
   --chart-1: var(--brand-walnut);
-  --chart-2: var(--brand-veneer);
+  --chart-2: var(--brand-redwood);
   --chart-3: var(--brand-forest);
-  --chart-4: var(--brand-redwood);
-  --chart-5: #6b5f53;
+  --chart-4: var(--brand-veneer-shade);
+  --chart-5: var(--brand-yakisugi-tint);
   --sidebar: var(--brand-sawdust);
   --sidebar-foreground: var(--brand-walnut);
   --sidebar-primary: var(--brand-walnut);
-  --sidebar-primary-foreground: var(--brand-sawdust);
-  --sidebar-accent: #eadfc6;
+  --sidebar-primary-foreground: var(--brand-sawdust-tint);
+  --sidebar-accent: var(--brand-veneer-tint);
   --sidebar-accent-foreground: var(--brand-walnut);
-  --sidebar-border: #dccfb7;
-  --sidebar-ring: #8a6438;
+  --sidebar-border: var(--brand-sawdust-shade);
+  --sidebar-ring: var(--brand-redwood-shade);
   --font-sans: Inter, ui-sans-serif, sans-serif, system-ui;
   /* Brand display face (the logo's wordmark font). Headings, not body copy. */
   --font-serif: "Libre Caslon Condensed", ui-serif, Georgia, serif;
@@ -228,37 +238,39 @@
   --shadow-blur: 3px;
   --shadow-spread: 0px;
   --shadow-opacity: 0.12;
-  --shadow-color: #3c2f26;
-  --shadow-2xs: 0 1px 3px 0px rgb(60 47 38 / 0.06);
-  --shadow-xs: 0 1px 3px 0px rgb(60 47 38 / 0.06);
+  --shadow-color: #553926;
+  --shadow-2xs: 0 1px 3px 0px rgb(85 57 38 / 0.06);
+  --shadow-xs: 0 1px 3px 0px rgb(85 57 38 / 0.06);
   --shadow-sm:
-    0 1px 3px 0px rgb(60 47 38 / 0.12), 0 1px 2px -1px rgb(60 47 38 / 0.12);
-  --shadow: 0 1px 3px 0px rgb(60 47 38 / 0.12), 0 1px 2px -1px rgb(60 47 38 / 0.12);
+    0 1px 3px 0px rgb(85 57 38 / 0.12), 0 1px 2px -1px rgb(85 57 38 / 0.12);
+  --shadow: 0 1px 3px 0px rgb(85 57 38 / 0.12), 0 1px 2px -1px rgb(85 57 38 / 0.12);
   --shadow-md:
-    0 1px 3px 0px rgb(60 47 38 / 0.12), 0 2px 4px -1px rgb(60 47 38 / 0.12);
+    0 1px 3px 0px rgb(85 57 38 / 0.12), 0 2px 4px -1px rgb(85 57 38 / 0.12);
   --shadow-lg:
-    0 1px 3px 0px rgb(60 47 38 / 0.12), 0 4px 6px -1px rgb(60 47 38 / 0.12);
+    0 1px 3px 0px rgb(85 57 38 / 0.12), 0 4px 6px -1px rgb(85 57 38 / 0.12);
   --shadow-xl:
-    0 1px 3px 0px rgb(60 47 38 / 0.12), 0 8px 10px -1px rgb(60 47 38 / 0.12);
-  --shadow-2xl: 0 1px 3px 0px rgb(60 47 38 / 0.3);
+    0 1px 3px 0px rgb(85 57 38 / 0.12), 0 8px 10px -1px rgb(85 57 38 / 0.12);
+  --shadow-2xl: 0 1px 3px 0px rgb(85 57 38 / 0.3);
   --tracking-normal: 0em;
 }
 
 [data-theme="dark"] {
   --background: var(--brand-yakisugi);
-  --foreground: var(--brand-sawdust); /* 14.3:1 */
-  --card: #282320;
-  --card-foreground: var(--brand-sawdust); /* 12.8:1 */
-  --popover: #282320;
+  --foreground: var(--brand-sawdust); /* 14.2:1 */
+  --card: #2e282a;
+  --card-foreground: var(--brand-sawdust); /* 12.7:1 */
+  --popover: #2e282a;
   --popover-foreground: var(--brand-sawdust);
   --primary: var(--brand-veneer);
-  --primary-foreground: var(--brand-yakisugi); /* 5.8:1 */
-  --secondary: #3e5e4c; /* forest, lifted */
-  --secondary-foreground: var(--brand-sawdust); /* 6.0:1 */
-  --muted: #2c2622;
-  --muted-foreground: #b5a893; /* 7.4:1 */
-  --accent: #352e29;
+  --primary-foreground: var(--brand-yakisugi); /* 9.2:1 */
+  --secondary: var(--brand-forest-tint);
+  --secondary-foreground: var(--brand-sawdust-tint); /* 4.9:1 */
+  --muted: #2e282a;
+  --muted-foreground: var(--brand-sawdust-shade); /* 8.1:1 */
+  --accent: #3a3335;
   --accent-foreground: var(--brand-sawdust);
+  --highlight: var(--brand-redwood-tint);
+  --highlight-strong: var(--brand-redwood-tint); /* 5.9:1 */
   --destructive: oklch(0.6271 0.1936 33.339);
   --destructive-foreground: oklch(1 0 0);
   --warning: oklch(0.8438 0.1585 84.3);
@@ -267,22 +279,22 @@
   --success-foreground: oklch(0.1508 0 0);
   --info: oklch(0.7183 0.1276 254.6);
   --info-foreground: oklch(0.1476 0 0);
-  --border: #4a4038;
-  --input: #7a6d60; /* 3.4:1 */
-  --ring: var(--brand-veneer); /* 5.2:1 on card */
+  --border: #4a4244;
+  --input: #807578; /* 3.7:1 */
+  --ring: var(--brand-redwood-tint); /* 5.9:1 */
   --chart-1: var(--brand-veneer);
-  --chart-2: var(--brand-sawdust);
-  --chart-3: #5f8a72;
-  --chart-4: #c0644a;
-  --chart-5: #b5a893;
-  --sidebar: #241f1c;
+  --chart-2: var(--brand-redwood-tint);
+  --chart-3: var(--brand-forest-tint);
+  --chart-4: var(--brand-sawdust);
+  --chart-5: var(--brand-sawdust-shade);
+  --sidebar: #2a2426;
   --sidebar-foreground: var(--brand-sawdust);
   --sidebar-primary: var(--brand-veneer);
   --sidebar-primary-foreground: var(--brand-yakisugi);
-  --sidebar-accent: #352e29;
+  --sidebar-accent: #3a3335;
   --sidebar-accent-foreground: var(--brand-sawdust);
-  --sidebar-border: #352e29;
-  --sidebar-ring: var(--brand-veneer);
+  --sidebar-border: #3a3335;
+  --sidebar-ring: var(--brand-redwood-tint);
   --shadow-color: #000000;
 }
 
@@ -298,12 +310,26 @@
 }
 
 @theme inline {
+  --color-sawdust-tint: var(--brand-sawdust-tint);
   --color-sawdust: var(--brand-sawdust);
+  --color-sawdust-shade: var(--brand-sawdust-shade);
+  --color-veneer-tint: var(--brand-veneer-tint);
   --color-veneer: var(--brand-veneer);
-  --color-walnut: var(--brand-walnut);
+  --color-veneer-shade: var(--brand-veneer-shade);
+  --color-redwood-tint: var(--brand-redwood-tint);
   --color-redwood: var(--brand-redwood);
+  --color-redwood-shade: var(--brand-redwood-shade);
+  --color-walnut-tint: var(--brand-walnut-tint);
+  --color-walnut: var(--brand-walnut);
+  --color-walnut-shade: var(--brand-walnut-shade);
+  --color-forest-tint: var(--brand-forest-tint);
   --color-forest: var(--brand-forest);
+  --color-forest-shade: var(--brand-forest-shade);
+  --color-yakisugi-tint: var(--brand-yakisugi-tint);
   --color-yakisugi: var(--brand-yakisugi);
+  --color-yakisugi-shade: var(--brand-yakisugi-shade);
+  --color-highlight: var(--highlight);
+  --color-highlight-strong: var(--highlight-strong);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
