@@ -11,7 +11,7 @@ For how to add a changeset to your own PR, see [`CONTRIBUTING.md`](./CONTRIBUTIN
 
 ## How a release happens
 
-The whole flow lives in one workflow, [`.github/workflows/release.yml`](./.github/workflows/release.yml),
+The whole flow lives in one workflow, [`.github/workflows/release.yml`](./workflows/release.yml) (staged in `docs/design-system/workflows/` until a maintainer installs it),
 built from [`changesets/action`](https://github.com/changesets/action)'s dedicated sub-actions
 (not the combined action) so that each job carries the minimum permissions it needs.
 
