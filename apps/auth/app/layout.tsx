@@ -1,18 +1,7 @@
 import { Suspense } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
 import { AppLayout } from "@sdwa/components";
 
 import "./globals.css";
-
-const fontSans = Geist({
-  subsets: ["latin"],
-  variable: "--font-sans",
-});
-
-const fontMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-});
 
 export const metadata = {
   title: "SDFWA Sign In",
@@ -27,7 +16,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${fontSans.variable} ${fontMono.variable} font-sans antialiased`}
+        className="font-sans antialiased"
       >
         <AppLayout theme="light">
           <Suspense>{children}</Suspense>
