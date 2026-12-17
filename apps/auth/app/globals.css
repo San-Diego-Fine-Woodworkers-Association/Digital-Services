@@ -2,11 +2,10 @@
 
 /*
  * @sdwa/tokens' theme.css defines the CSS custom properties (--background,
- * etc.) but ships no @source directives of its own — it has no idea where
- * a consuming app's files live. Tailwind's automatic source detection also
- * never looks inside node_modules, so @sdwa/components' compiled dist
- * (where AppLayout's "min-h-screen bg-background text-foreground" utility
- * classes live as plain strings) needs to be opted in explicitly, or those
- * classes never make it into the generated CSS.
+ * etc.) but ships no @source directives of its own. @sdwa/components now
+ * lives in this monorepo (packages/components), so point Tailwind at its
+ * source directly: utility classes used inside components (e.g. AppLayout's
+ * "min-h-screen bg-background text-foreground") are only generated if
+ * Tailwind scans the files they appear in.
  */
-@source "../node_modules/@sdwa/components/dist/**/*.{js,cjs}";
+@source "../../../packages/components/src/**/*.{ts,tsx}";

@@ -1,0 +1,356 @@
+@import "tailwindcss";
+
+/*
+ * Self-hosted Inter, Merriweather, and JetBrains Mono (SIL Open Font
+ * License 1.1). Latin subset only, matching this theme's
+ * --font-sans/--font-serif/--font-mono values, so consumers get working
+ * fonts from one `@import "@sdwa/tokens/theme.css"` with no per-framework
+ * font loader of their own. License text and copyright notices ship
+ * alongside the files in ./fonts/{inter,merriweather,jetbrains-mono}/OFL.txt.
+ */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/inter/Inter-Latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/inter/Inter-Latin-Italic.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Merriweather";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/merriweather/Merriweather-Latin-400.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Merriweather";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/merriweather/Merriweather-Latin-700.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Merriweather";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/merriweather/Merriweather-Latin-400-Italic.woff2")
+    format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Merriweather";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/merriweather/Merriweather-Latin-700-Italic.woff2")
+    format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/jetbrains-mono/JetBrainsMono-Latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/jetbrains-mono/JetBrainsMono-Latin-Italic.woff2")
+    format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@custom-variant dark (&:is([data-theme="dark"] *));
+
+:root,
+[data-theme="light"] {
+  --background: oklch(0.9699 0.0076 61.4535);
+  --foreground: oklch(0.2435 0 0);
+  --card: oklch(0.9911 0 0);
+  --card-foreground: oklch(0.2435 0 0);
+  --popover: oklch(0.9911 0 0);
+  --popover-foreground: oklch(0.2435 0 0);
+  --primary: oklch(0.5118 0.1006 59.9208);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.4527 0.0461 134.9703);
+  --secondary-foreground: oklch(1 0 0);
+  --muted: oklch(0.9652 0.0137 67.6639);
+  --muted-foreground: oklch(0.5032 0 0);
+  --accent: oklch(0.9307 0.0266 65.6742);
+  --accent-foreground: oklch(0.2435 0 0);
+  /*
+   * Darkened from oklch(0.6271 0.1936 33.339) for WCAG 2.2 AA (1.4.3): red
+   * text on --background was 3.54:1 and --destructive-foreground on
+   * --destructive 3.87:1. Now 4.88:1 (5.20:1 on --card/--popover) and
+   * 5.33:1. Same hue and chroma.
+   */
+  --destructive: oklch(0.55 0.1936 33.339);
+  --destructive-foreground: oklch(1 0 0);
+  /*
+   * Notification-only colors (SDF-53 follow-up). Dedicated rather than
+   * reusing primary/secondary/accent: those shift hue/chroma per-theme for
+   * button/surface purposes unrelated to status signaling — --accent in
+   * particular has zero chroma in dark mode, which is why "warning" used to
+   * render as plain grey there. Each keeps a consistent hue between light
+   * and dark, only lightness/chroma tuned per theme, so bg-{variant}/NN
+   * tints stay identifiable and accessible in both.
+   */
+  --warning: oklch(0.5734 0.1398 78.2919);
+  --warning-foreground: oklch(1 0 0);
+  --success: oklch(0.4853 0.1041 145.8891);
+  --success-foreground: oklch(1 0 0);
+  --info: oklch(0.451 0.1577 259.8102);
+  --info-foreground: oklch(1 0 0);
+  --border: oklch(0.7123 0.0046 17.2659);
+  /*
+   * Form-control border. Darkened from oklch(0.8822 0 0) (1.31:1 against
+   * --background) to meet WCAG 2.2 AA non-text contrast (1.4.11): now
+   * 3.20:1 on --background, 3.41:1 on --card.
+   */
+  --input: oklch(0.63 0 0);
+  --ring: oklch(0.4341 0.0392 41.9938);
+  --chart-1: oklch(0.5118 0.1006 59.9208);
+  --chart-2: oklch(0.4527 0.0461 134.9703);
+  --chart-3: oklch(0.6644 0.08 195.3996);
+  --chart-4: oklch(0.8424 0.111 97.4613);
+  --chart-5: oklch(0.8865 0.1207 127.6917);
+  --sidebar: oklch(0.9881 0 0);
+  --sidebar-foreground: oklch(0.2645 0 0);
+  --sidebar-primary: oklch(0.325 0 0);
+  --sidebar-primary-foreground: oklch(0.9881 0 0);
+  --sidebar-accent: oklch(0.9761 0 0);
+  --sidebar-accent-foreground: oklch(0.325 0 0);
+  --sidebar-border: oklch(0.9401 0 0);
+  --sidebar-ring: oklch(0.7731 0 0);
+  --font-sans: Inter, ui-sans-serif, sans-serif, system-ui;
+  --font-serif: Merriweather, ui-serif, serif;
+  --font-mono: JetBrains Mono, ui-monospace, monospace;
+  --shadow-x: 0;
+  --shadow-y: 1px;
+  --shadow-blur: 3px;
+  --shadow-spread: 0px;
+  --shadow-opacity: 0.1;
+  --shadow-color: #000000;
+  --shadow-2xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+  --shadow-xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+  --shadow-sm:
+    0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow: 0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow-md:
+    0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 2px 4px -1px hsl(0 0% 0% / 0.1);
+  --shadow-lg:
+    0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 4px 6px -1px hsl(0 0% 0% / 0.1);
+  --shadow-xl:
+    0 1px 3px 0px hsl(0 0% 0% / 0.1), 0 8px 10px -1px hsl(0 0% 0% / 0.1);
+  --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
+  --tracking-normal: 0em;
+}
+
+[data-theme="dark"] {
+  --background: oklch(0.2054 0.0025 67.6857);
+  --foreground: oklch(0.9491 0 0);
+  --card: oklch(0.2134 0 0);
+  --card-foreground: oklch(0.9491 0 0);
+  --popover: oklch(0.2134 0 0);
+  --popover-foreground: oklch(0.9491 0 0);
+  --primary: oklch(0.9247 0.0524 66.1732);
+  --primary-foreground: oklch(0 0 0);
+  --secondary: oklch(0.2727 0.0104 61.032);
+  --secondary-foreground: oklch(0.9247 0.0524 66.1732);
+  --muted: oklch(0.252 0 0);
+  --muted-foreground: oklch(0.7699 0 0);
+  --accent: oklch(0.285 0 0);
+  --accent-foreground: oklch(0.9491 0 0);
+  --destructive: oklch(0.6271 0.1936 33.339);
+  --destructive-foreground: oklch(1 0 0);
+  --warning: oklch(0.8438 0.1585 84.3);
+  --warning-foreground: oklch(0.1735 0 0);
+  --success: oklch(0.7345 0.1548 145.8891);
+  --success-foreground: oklch(0.1508 0 0);
+  --info: oklch(0.7183 0.1276 254.6);
+  --info-foreground: oklch(0.1476 0 0);
+  --border: oklch(0.3701 0.0233 97.3084);
+  --input: oklch(0.4017 0 0);
+  --ring: oklch(0.9247 0.0524 66.1732);
+  --chart-1: oklch(0.5118 0.1006 59.9208);
+  --chart-2: oklch(0.4527 0.0461 134.9703);
+  --chart-3: oklch(0.6644 0.08 195.3996);
+  --chart-4: oklch(0.8424 0.111 97.4613);
+  --chart-5: oklch(0.8865 0.1207 127.6917);
+  --sidebar: oklch(0.2103 0.0059 285.8852);
+  --sidebar-foreground: oklch(0.9674 0.0013 286.3752);
+  --sidebar-primary: oklch(0.4882 0.2172 264.3763);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.2739 0.0055 286.0326);
+  --sidebar-accent-foreground: oklch(0.9674 0.0013 286.3752);
+  --sidebar-border: oklch(0.2739 0.0055 286.0326);
+  --sidebar-ring: oklch(0.8711 0.0055 286.286);
+}
+
+:root,
+[data-context="app"] {
+  --spacing: 0.25rem;
+  --radius: 0.6rem;
+}
+
+[data-context="content"] {
+  --spacing: 0.3rem;
+  --radius: 0.6rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-serif: var(--font-serif);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow: var(--shadow);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
+}
+
+/*
+ * `scrollbar-visible`: keep a scroll container's scrollbar on screen,
+ * instead of an overlay scrollbar that hides until you scroll, so it's
+ * clear the box scrolls. Opt-in, per element. Covers both axes.
+ *
+ * Each engine gets one mechanism, because Chromium 121+ ignores
+ * ::-webkit-scrollbar on an element whose scrollbar-width or
+ * scrollbar-color (which inherits) isn't `auto`:
+ * - Chromium and desktop Safari: ::-webkit-scrollbar with an explicit
+ *   size. The explicit size is what turns the macOS overlay scrollbar
+ *   into a permanent one. scrollbar-width/color are reset to `auto` so
+ *   an ancestor's scrollbar-color can't switch this off.
+ * - Firefox: the standard scrollbar-width/scrollbar-color.
+ * iOS Safari ignores custom scrollbar styling, so pair this with a
+ * non-scrollbar cue (see the README).
+ *
+ * Thumb is --muted-foreground on a --muted track: 5.34:1 light, 7.67:1
+ * dark (5.42:1 and 8.63:1 against --background).
+ */
+@utility scrollbar-visible {
+  @supports selector(::-webkit-scrollbar) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+
+    &::-webkit-scrollbar {
+      width: 16px;
+      height: 16px;
+    }
+    &::-webkit-scrollbar-track,
+    &::-webkit-scrollbar-corner {
+      background-color: var(--muted);
+    }
+    &::-webkit-scrollbar-thumb {
+      background-color: var(--muted-foreground);
+      background-clip: padding-box;
+      border: 3px solid transparent;
+      border-radius: 9999px;
+    }
+    &::-webkit-scrollbar-thumb:hover {
+      background-color: var(--foreground);
+    }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: auto;
+    scrollbar-color: var(--muted-foreground) var(--muted);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
