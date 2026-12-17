@@ -8,4 +8,5 @@ with tint/base/shade (as `--brand-*` variables and `bg-walnut`,
 `text-redwood-shade`-style utilities), a new `highlight` / `highlight-strong`
 token pair for redwood accents, and light/dark semantic tokens remapped onto
 the palette. Libre Caslon Condensed replaces Merriweather as the serif/display
-face and is applied to h1–h3.
+face and is applied to h1–h3. Ships the WCoSD logos (primary, horizontal,
+short and mark; light and dark) as `@sdwa/tokens/logos/*`.

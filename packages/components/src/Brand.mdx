@@ -1,0 +1,78 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import primaryLight from "@sdwa/tokens/logos/wcosd-primary-on-light.png";
+import primaryDark from "@sdwa/tokens/logos/wcosd-primary-on-dark.png";
+import horizLight from "@sdwa/tokens/logos/wcosd-horizontal-on-light.png";
+import horizDark from "@sdwa/tokens/logos/wcosd-horizontal-on-dark.png";
+import shortLight from "@sdwa/tokens/logos/wcosd-short-on-light.png";
+import shortDark from "@sdwa/tokens/logos/wcosd-short-on-dark.png";
+import mark from "@sdwa/tokens/logos/wcosd-mark.png";
+
+<Meta title="Brand" />
+
+export const palette = [
+  ["Sawdust", "sawdust"], ["Veneer", "veneer"], ["Redwood", "redwood"],
+  ["Walnut", "walnut"], ["Forest", "forest"], ["Yakisugi", "yakisugi"],
+];
+
+export const Swatch = ({ name, token }) => (
+  <div style={{ display: "grid", gridTemplateColumns: "7rem 1fr 3fr 1fr", alignItems: "stretch", gap: 0, marginBottom: 6 }}>
+    <div style={{ alignSelf: "center", fontFamily: "var(--font-serif)", fontSize: 20 }}>{name}</div>
+    <div style={{ background: `var(--brand-${token}-tint)`, minHeight: 48, borderRadius: "10px 0 0 10px" }} title={`--brand-${token}-tint`} />
+    <div style={{ background: `var(--brand-${token})`, minHeight: 48 }} title={`--brand-${token}`} />
+    <div style={{ background: `var(--brand-${token}-shade)`, minHeight: 48, borderRadius: "0 10px 10px 0" }} title={`--brand-${token}-shade`} />
+  </div>
+);
+
+export const Pair = ({ light, dark, alt, height }) => (
+  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, margin: "12px 0 28px" }}>
+    <div style={{ background: "var(--brand-sawdust-tint)", padding: 24, borderRadius: 10, display: "grid", placeItems: "center" }}>
+      <img src={light} alt={alt} style={{ height, maxWidth: "100%", objectFit: "contain" }} />
+    </div>
+    <div style={{ background: "var(--brand-yakisugi)", padding: 24, borderRadius: 10, display: "grid", placeItems: "center" }}>
+      <img src={dark} alt={alt} style={{ height, maxWidth: "100%", objectFit: "contain" }} />
+    </div>
+  </div>
+);
+
+# Woodworking Community of San Diego
+
+*Learn. Build. Connect.* Brand identity 3.1 by Harry Decker, December 2026.
+
+## Palette
+
+Each color comes as tint, base and shade (`--brand-{name}-tint`, `--brand-{name}`,
+`--brand-{name}-shade`; Tailwind `bg-walnut`, `text-redwood-shade`, …). Components
+use the semantic tokens (`primary`, `secondary`, `accent`, `highlight`, …) that map
+onto these, so prefer those in app code.
+
+{palette.map(([name, token]) => <Swatch key={token} name={name} token={token} />)}
+
+Redwood base is under 4.5:1 against both light and dark surfaces. Use it for accents,
+focus rings and large type; for text-sized redwood use `highlight-strong`.
+
+## Type
+
+<p style={{ fontFamily: "var(--font-serif)", fontSize: 44, lineHeight: 1.05, margin: "8px 0" }}>Libre Caslon Condensed</p>
+
+The logo's wordmark face, for h1–h3 and display moments. Body text and form
+controls stay in **Inter**, which is easier to read at small sizes.
+
+## Logos
+
+Primary (use whenever space allows)
+
+<Pair light={primaryLight} dark={primaryDark} alt="Woodworking Community of San Diego" height={140} />
+
+Horizontal (headers, narrow bands)
+
+<Pair light={horizLight} dark={horizDark} alt="Woodworking Community of San Diego" height={36} />
+
+Short (small spaces, calls to action)
+
+<Pair light={shortLight} dark={shortDark} alt="WCoSD.org" height={48} />
+
+Mark alone (favicons, app icons)
+
+<div style={{ background: "var(--brand-sawdust-tint)", padding: 24, borderRadius: 10, display: "inline-grid", placeItems: "center" }}>
+  <img src={mark} alt="WCoSD dovetail crest" style={{ height: 72 }} />
+</div>
