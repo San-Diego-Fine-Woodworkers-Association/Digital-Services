@@ -451,4 +451,13 @@
     font-family: var(--font-serif);
     letter-spacing: -0.005em;
   }
+  /*
+   * Dialog and popover titles are UI chrome, not display type: React Aria's
+   * <Heading slot="title"> renders an h2, which would otherwise pick up the
+   * serif above. Base layer, so a font-serif utility still opts back in.
+   */
+  :is([role="dialog"], [role="alertdialog"]) :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-sans);
+    letter-spacing: normal;
+  }
 }
