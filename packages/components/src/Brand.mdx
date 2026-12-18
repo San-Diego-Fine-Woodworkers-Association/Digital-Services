@@ -1,11 +1,12 @@
 import { Meta } from "@storybook/addon-docs/blocks";
-import primaryLight from "@sdwa/tokens/logos/wcosd-primary-on-light.png";
-import primaryDark from "@sdwa/tokens/logos/wcosd-primary-on-dark.png";
-import horizLight from "@sdwa/tokens/logos/wcosd-horizontal-on-light.png";
-import horizDark from "@sdwa/tokens/logos/wcosd-horizontal-on-dark.png";
+import primaryLight from "@sdwa/tokens/logos/wcosd-primary-on-light.svg";
+import primaryDark from "@sdwa/tokens/logos/wcosd-primary-on-dark.svg";
+import horizLight from "@sdwa/tokens/logos/wcosd-horizontal-on-light.svg";
+import horizDark from "@sdwa/tokens/logos/wcosd-horizontal-on-dark.svg";
 import shortLight from "@sdwa/tokens/logos/wcosd-short-on-light.png";
 import shortDark from "@sdwa/tokens/logos/wcosd-short-on-dark.png";
-import mark from "@sdwa/tokens/logos/wcosd-mark.png";
+import markLight from "@sdwa/tokens/logos/wcosd-mark-on-light.svg";
+import markDark from "@sdwa/tokens/logos/wcosd-mark-on-dark.svg";
 
 <Meta title="Brand" />
 
@@ -71,8 +72,26 @@ Short (small spaces, calls to action)
 
 <Pair light={shortLight} dark={shortDark} alt="WCoSD.org" height={48} />
 
-Mark alone (favicons, app icons)
+Crest alone (favicon and social avatars only)
 
-<div style={{ background: "var(--brand-sawdust-tint)", padding: 24, borderRadius: 10, display: "inline-grid", placeItems: "center" }}>
-  <img src={mark} alt="WCoSD dovetail crest" style={{ height: 72 }} />
+<Pair light={markLight} dark={markDark} alt="WCoSD dovetail crest" height={72} />
+
+## Minimum sizes
+
+From Harry's "Minimum Sizes Print & Web" sheet (height). Below these the
+wood-grain lines and the italic *of* stop reading.
+
+<table>
+  <thead><tr><th></th><th>Web</th><th>Print</th></tr></thead>
+  <tbody>
+    <tr><td>Crest alone</td><td>16 px</td><td>0.25 in</td></tr>
+    <tr><td>Full logo</td><td>24 px</td><td>0.375 in</td></tr>
+  </tbody>
+</table>
+
+<div style={{ display: "flex", gap: 24, alignItems: "end", background: "var(--brand-sawdust-tint)", padding: 24, borderRadius: 10, marginTop: 12 }}>
+  <img src={markLight} alt="" style={{ height: 16 }} />
+  <img src={primaryLight} alt="" style={{ height: 24 }} />
+  <img src={horizLight} alt="" style={{ height: 24 }} />
+  <img src={primaryLight} alt="" style={{ height: 48 }} />
 </div>
