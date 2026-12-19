@@ -1,3 +1,4 @@
+import { Check, Minus } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   Checkbox as RACCheckbox,
@@ -73,30 +74,17 @@ export function Checkbox({ children, size, ...props }: CheckboxProps) {
         <>
           <span className={twMerge(box, styles.box)}>
             {isIndeterminate ? (
-              <svg
+              <Minus
                 aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
                 strokeWidth={3}
-                strokeLinecap="round"
                 className={styles.icon}
-              >
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
+                />
             ) : isSelected ? (
-              <svg
+              <Check
                 aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
                 strokeWidth={3}
-                strokeLinecap="round"
-                strokeLinejoin="round"
                 className={styles.icon}
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
+                />
             ) : null}
           </span>
           <span>
