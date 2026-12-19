@@ -1,6 +1,7 @@
 "use client";
 
 export {
+  type ThemeBrand,
   type ThemeContext,
   type ThemeMode,
   ThemeProvider,

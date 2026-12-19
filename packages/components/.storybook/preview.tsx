@@ -18,6 +18,18 @@ const preview: Preview = {
     },
   },
   globalTypes: {
+    brand: {
+      description: "Brand theme (data-brand)",
+      toolbar: {
+        title: "Brand",
+        icon: "paintbrush",
+        items: [
+          { value: "wcosd", title: "WCoSD" },
+          { value: "none", title: "Original" },
+        ],
+        dynamicTitle: true,
+      },
+    },
     theme: {
       description: "Color scheme (data-theme)",
       toolbar: {
@@ -44,18 +56,20 @@ const preview: Preview = {
     },
   },
   initialGlobals: {
+    brand: "wcosd",
     theme: "light",
     context: "app",
   },
   decorators: [
     (Story, context) => {
-      const { theme, context: dsContext } = context.globals;
+      const { theme, context: dsContext, brand } = context.globals;
       // ThemeProvider (not a bare div) so overlays that portal to <body>
       // (Modal, Popover) pick up the toolbar theme, as they do in AppLayout.
       return (
         <ThemeProvider
           theme={theme}
           context={dsContext}
+          brand={brand === "wcosd" ? "wcosd" : undefined}
           className="bg-background text-foreground"
           style={{ padding: "1rem", minHeight: "100vh" }}
         >

@@ -27,6 +27,22 @@ import { ThemeProvider } from "@sdwa/tokens";
 in-application chrome vs. looser values for long-form content). Both are applied as
 `data-theme`/`data-context` attributes, which `theme.css` keys its custom properties off of.
 
+### WCoSD brand (opt-in)
+
+The Woodworking Community of San Diego rebrand ships alongside the original
+tokens and is **off by default**, so apps adopt it one at a time:
+
+```tsx
+<ThemeProvider theme="light" context="app" brand="wcosd">
+```
+
+(`AppLayout` takes the same `brand` prop.) That sets `data-brand="wcosd"`,
+which swaps in the brand palette, the Libre Caslon Condensed display face and
+serif h1–h3. Overlays (Modal, Popover) carry the attribute along with
+`data-theme`. The palette variables (`--brand-*`, `bg-walnut`, …) and the
+logos in `@sdwa/tokens/logos/` are available either way. Once every app has
+opted in, the brand becomes the default and the original tokens are removed.
+
 ## Fonts
 
 `theme.css` self-hosts Inter, Merriweather, and JetBrains Mono (Latin subset,
