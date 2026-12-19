@@ -15,15 +15,22 @@ A TypeScript monorepo for SDFWA digital services, built with Next.js, React, and
 ## Repository Structure
 ```text
 ├── apps/
-│   └── diw/                  # Next.js app (port 3000)
+│   ├── auth/                # SSO service (Better-Auth), port 3002 — uses @sdwa/components
+│   ├── diw/                 # Design in Wood registration app, port 3000 — uses @sdfwa/ui
+│   └── shop-ops/            # Shop operations app — uses @sdfwa/ui
 ├── packages/
-│   ├── ui/                  # Shared React components (@sdfwa/ui)
-│   ├── eslint-config/      # Shared ESLint config (@sdfwa/eslint-config)
-│   └── typescript-config/  # Shared TypeScript config (@sdfwa/typescript-config)
-├── scripts/                  # Dev and automation scripts
-├── docker-compose.yml        # Local PostgreSQL + Adminer
-├── turbo.json
-└── package.json
+│   ├── components/          # @sdwa/components — React Aria component library (published to npm)
+│   ├── tokens/              # @sdwa/tokens — theme CSS, fonts, ThemeProvider (published to npm)
+│   ├── ui/                  # @sdfwa/ui — legacy shadcn/Radix components, being replaced
+│   ├── auth-client/         # @sdfwa/auth-client — SSO client for apps
+│   ├── eslint-config/
+│   └── typescript-config/
+├── docs/
+│   ├── adr/                 # Architecture decision records
+│   └── design-system/       # Design system vocabulary + npm publishing process
+├── .changeset/              # Pending version bumps for the published packages
+├── docker-compose.yml       # Local PostgreSQL + Adminer
+└── turbo.json
 ```
 
 ## Prerequisites
@@ -92,43 +99,35 @@ bun run start
 | `bun run db:migrate` | Run Drizzle migrations |
 | `bun run lint` | Lint all workspaces |
 | `bun run format` | Format code with Prettier |
-| `bun run link:design-system [app...]` | Point app(s) at a local `../design-system` checkout instead of the published `@sdwa/*` packages |
-| `bun run unlink:design-system [app...]` | Restore the published `@sdwa/*` package versions |
+| `bun run storybook` | Run Storybook for `@sdwa/components` on port 6006 |
+| `bun run changeset` | Record a version bump for a published package |
 
-## Testing local design-system changes
+## Design system
 
-`@sdwa/components`/`@sdwa/tokens` come from the separate
-[design-system](https://github.com/San-Diego-Fine-Woodworkers-Association/Design-System)
-repo. To try a local change before it's published:
+`@sdwa/components` (React Aria + Tailwind) and `@sdwa/tokens` live in
+`packages/` and are consumed by apps as `workspace:*` dependencies, so a
+component change is picked up by the app on the next `bun run dev` — no
+linking or publishing needed. Apps migrate from `@sdfwa/ui` to
+`@sdwa/components` one at a time; `auth` is first. Parity means functional and
+accessibility parity, not pixel parity — see
+[ADR 0001](docs/adr/0001-functional-parity-not-pixel-parity.md) and
+[docs/design-system/context.md](docs/design-system/context.md).
 
-```bash
-# once, sibling to this repo:
-git clone git@github.com:San-Diego-Fine-Woodworkers-Association/Design-System.git ../design-system
-
-bun run link:design-system        # links every app that depends on @sdwa/*
-bun run link:design-system auth   # or just one app
-```
-
-The command prints exactly what to run per linked app, e.g.:
+Browse the components in Storybook:
 
 ```bash
-cd apps/auth && NODE_PATH=<...> SDWA_LOCAL_LINK=1 bun run dev   # or build
+bun run storybook   # http://localhost:6006
 ```
 
-Copy that line rather than typing your own — the `NODE_PATH` value is
-specific to what's currently installed and changes when dependencies update.
-`SDWA_LOCAL_LINK=1` matters: Turbopack can't currently follow a package
-linked from outside this repo (a
-[known upstream limitation](https://github.com/vercel/next.js/issues/91896)),
-so linked apps fall back to webpack for as long as they're linked; `NODE_PATH`
-separately works around `@sdwa/tokens`' `@import "tailwindcss"` not resolving
-through the link (also link-only — real installs don't need it). There's no
-watch mode wired up — after each design-system source change, rerun
-`bun run build` in `design-system` (or the whole `link:design-system` command
-again) to pick it up.
+The two packages are also published to npm under the public `@sdwa` scope via
+changesets. If your change affects a published package, add a changeset:
 
-Run `bun run unlink:design-system` when done to go back to the published
-versions — don't commit a `package.json` with a `link:` dependency.
+```bash
+bun run changeset
+```
+
+See [docs/design-system/publishing.md](docs/design-system/publishing.md) for the
+release flow.
 
 ## Database
 - **ORM:** Drizzle (schema and migrations live under `apps/diw/lib/db/` and `apps/diw/drizzle/`)
@@ -145,7 +144,10 @@ only, so any data backfill/remap must be appended to the generated `.sql` by
 hand.
 
 ## Workspaces
+- `auth` — SSO service; first app on `@sdwa/components`.
 - `diw` — Main Next.js application for Design in Wood project.
+- `shop-ops` — Shop operations app.
+- `@sdwa/components` / `@sdwa/tokens` — React Aria design system, published to npm.
 - `@sdfwa/ui` — Shared UI components (Radix UI, Tailwind, etc.); used by `diw`.
 - `@sdfwa/eslint-config` — Shared ESLint config (Next, React, TypeScript, Prettier).
 - `@sdfwa/typescript-config` — Shared TypeScript base config.
