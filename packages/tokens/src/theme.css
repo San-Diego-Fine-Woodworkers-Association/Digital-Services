@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 /*
- * Self-hosted Inter, Merriweather, and JetBrains Mono (SIL Open Font
+ * Self-hosted Inter, Merriweather, Libre Caslon Condensed (WCoSD brand), and JetBrains Mono (SIL Open Font
  * License 1.1). Latin subset only, matching this theme's
  * --font-sans/--font-serif/--font-mono values, so consumers get working
  * fonts from one `@import "@sdwa/tokens/theme.css"` with no per-framework
  * font loader of their own. License text and copyright notices ship
- * alongside the files in ./fonts/{inter,merriweather,jetbrains-mono}/OFL.txt.
+ * alongside the files in ./fonts/{inter,merriweather,libre-caslon-condensed,jetbrains-mono}/OFL.txt.
  */
 @font-face {
   font-family: "Inter";
@@ -78,6 +78,103 @@
 }
 
 @font-face {
+  font-family: "Libre Caslon Condensed";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/libre-caslon-condensed/LibreCaslonCondensed-Latin-400-normal.woff2")
+    format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Libre Caslon Condensed";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/libre-caslon-condensed/LibreCaslonCondensed-Latin-400-italic.woff2")
+    format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Libre Caslon Condensed";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/libre-caslon-condensed/LibreCaslonCondensed-Latin-500-normal.woff2")
+    format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Libre Caslon Condensed";
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/libre-caslon-condensed/LibreCaslonCondensed-Latin-500-italic.woff2")
+    format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Libre Caslon Condensed";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/libre-caslon-condensed/LibreCaslonCondensed-Latin-600-normal.woff2")
+    format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Libre Caslon Condensed";
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/libre-caslon-condensed/LibreCaslonCondensed-Latin-600-italic.woff2")
+    format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Libre Caslon Condensed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/libre-caslon-condensed/LibreCaslonCondensed-Latin-700-normal.woff2")
+    format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Libre Caslon Condensed";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/libre-caslon-condensed/LibreCaslonCondensed-Latin-700-italic.woff2")
+    format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
   font-family: "JetBrains Mono";
   font-style: normal;
   font-weight: 400 700;
@@ -103,6 +200,36 @@
 
 @custom-variant dark (&:is([data-theme="dark"] *));
 
+/*
+ * WCoSD brand palette (Woodworking Community of San Diego, brand identity
+ * 3.1 by Harry Decker, Dec 2026, "Color palette + hues" page). Each color
+ * comes as tint / base / shade, sampled from the deck's swatches.
+ */
+:root {
+  --brand-sawdust-tint: #fcf2e7;
+  --brand-sawdust: #fbeedf;
+  --brand-sawdust-shade: #c0b5a9;
+  --brand-veneer-tint: #eaccb4;
+  --brand-veneer: #e3bc9b;
+  --brand-veneer-shade: #ae8f76;
+  --brand-redwood-tint: #e0846c;
+  --brand-redwood: #d65c3b;
+  --brand-redwood-shade: #a4472e;
+  --brand-walnut-tint: #7f6a5c;
+  --brand-walnut: #553926;
+  --brand-walnut-shade: #432d1e;
+  --brand-forest-tint: #54706d;
+  --brand-forest: #1b413d;
+  --brand-forest-shade: #18332f;
+  --brand-yakisugi-tint: #5a5758;
+  --brand-yakisugi: #241f21;
+  --brand-yakisugi-shade: #1f1a1a;
+}
+
+/*
+ * Original semantic tokens: the default until every app has opted in to the
+ * WCoSD brand below. Delete this block (and the Merriweather faces) then.
+ */
 :root,
 [data-theme="light"] {
   --background: oklch(0.9699 0.0076 61.4535);
@@ -228,6 +355,132 @@
   --sidebar-ring: oklch(0.8711 0.0055 286.286);
 }
 
+/*
+ * WCoSD brand theme: OPT-IN. Applies inside any element with
+ * data-brand="wcosd" (ThemeProvider / AppLayout `brand="wcosd"`). Without
+ * it, the original tokens above stay in effect, so apps can adopt the
+ * rebrand one at a time. When every app is on it, this becomes the default
+ * and the original tokens are deleted.
+ *
+ * Contrast ratios (WCAG 2.2) noted where they matter;
+ * AA needs 4.5:1 for text, 3:1 for control borders and focus rings.
+ * Redwood base is 3.9:1 against white and 4.2:1 against yakisugi, so it is
+ * used for accents, rings and large type only; text-sized redwood uses the
+ * shade (5.7:1 on background).
+ */
+[data-brand="wcosd"],
+[data-brand="wcosd"] [data-theme="light"] {
+  --background: #fdf8f2; /* sawdust, lifted toward white */
+  --foreground: var(--brand-yakisugi); /* 15.4:1 */
+  --card: #fffcf8;
+  --card-foreground: var(--brand-yakisugi);
+  --popover: #fffcf8;
+  --popover-foreground: var(--brand-yakisugi);
+  --primary: var(--brand-walnut);
+  --primary-foreground: var(--brand-sawdust-tint); /* 9.5:1 */
+  --secondary: var(--brand-forest);
+  --secondary-foreground: var(--brand-sawdust-tint); /* 10.2:1 */
+  --muted: var(--brand-sawdust);
+  --muted-foreground: #6e5f55; /* 5.8:1 on background, 5.4:1 on muted */
+  --accent: var(--brand-veneer-tint);
+  --accent-foreground: var(--brand-walnut); /* 6.9:1 */
+  --highlight: var(--brand-redwood);
+  --highlight-strong: var(--brand-redwood-shade); /* text-safe, 5.7:1 */
+  /* Status red stays a true red, distinct from brand redwood. 4.88:1 */
+  --destructive: oklch(0.55 0.1936 33.339);
+  --destructive-foreground: oklch(1 0 0);
+  --warning: oklch(0.5734 0.1398 78.2919);
+  --warning-foreground: oklch(1 0 0);
+  --success: oklch(0.4853 0.1041 145.8891);
+  --success-foreground: oklch(1 0 0);
+  --info: oklch(0.451 0.1577 259.8102);
+  --info-foreground: oklch(1 0 0);
+  --border: var(--brand-sawdust-shade); /* decorative dividers only */
+  --input: var(--brand-walnut-tint); /* form-control border, 4.8:1 */
+  --ring: var(--brand-redwood-shade); /* 5.7:1 */
+  --chart-1: var(--brand-walnut);
+  --chart-2: var(--brand-redwood);
+  --chart-3: var(--brand-forest);
+  --chart-4: var(--brand-veneer-shade);
+  --chart-5: var(--brand-yakisugi-tint);
+  --sidebar: var(--brand-sawdust);
+  --sidebar-foreground: var(--brand-walnut);
+  --sidebar-primary: var(--brand-walnut);
+  --sidebar-primary-foreground: var(--brand-sawdust-tint);
+  --sidebar-accent: var(--brand-veneer-tint);
+  --sidebar-accent-foreground: var(--brand-walnut);
+  --sidebar-border: var(--brand-sawdust-shade);
+  --sidebar-ring: var(--brand-redwood-shade);
+  --font-sans: Inter, ui-sans-serif, sans-serif, system-ui;
+  /* Brand display face (the logo's wordmark font). Headings, not body copy. */
+  --font-serif: "Libre Caslon Condensed", ui-serif, Georgia, serif;
+  --font-mono: JetBrains Mono, ui-monospace, monospace;
+  --shadow-x: 0;
+  --shadow-y: 1px;
+  --shadow-blur: 3px;
+  --shadow-spread: 0px;
+  --shadow-opacity: 0.12;
+  --shadow-color: #553926;
+  --shadow-2xs: 0 1px 3px 0px rgb(85 57 38 / 0.06);
+  --shadow-xs: 0 1px 3px 0px rgb(85 57 38 / 0.06);
+  --shadow-sm:
+    0 1px 3px 0px rgb(85 57 38 / 0.12), 0 1px 2px -1px rgb(85 57 38 / 0.12);
+  --shadow: 0 1px 3px 0px rgb(85 57 38 / 0.12), 0 1px 2px -1px rgb(85 57 38 / 0.12);
+  --shadow-md:
+    0 1px 3px 0px rgb(85 57 38 / 0.12), 0 2px 4px -1px rgb(85 57 38 / 0.12);
+  --shadow-lg:
+    0 1px 3px 0px rgb(85 57 38 / 0.12), 0 4px 6px -1px rgb(85 57 38 / 0.12);
+  --shadow-xl:
+    0 1px 3px 0px rgb(85 57 38 / 0.12), 0 8px 10px -1px rgb(85 57 38 / 0.12);
+  --shadow-2xl: 0 1px 3px 0px rgb(85 57 38 / 0.3);
+  --tracking-normal: 0em;
+}
+
+[data-brand="wcosd"][data-theme="dark"],
+[data-brand="wcosd"] [data-theme="dark"] {
+  --background: var(--brand-yakisugi);
+  --foreground: var(--brand-sawdust); /* 14.2:1 */
+  --card: #2e282a;
+  --card-foreground: var(--brand-sawdust); /* 12.7:1 */
+  --popover: #2e282a;
+  --popover-foreground: var(--brand-sawdust);
+  --primary: var(--brand-veneer);
+  --primary-foreground: var(--brand-yakisugi); /* 9.2:1 */
+  --secondary: var(--brand-forest-tint);
+  --secondary-foreground: var(--brand-sawdust-tint); /* 4.9:1 */
+  --muted: #2e282a;
+  --muted-foreground: var(--brand-sawdust-shade); /* 8.1:1 */
+  --accent: #3a3335;
+  --accent-foreground: var(--brand-sawdust);
+  --highlight: var(--brand-redwood-tint);
+  --highlight-strong: var(--brand-redwood-tint); /* 5.9:1 */
+  --destructive: oklch(0.6271 0.1936 33.339);
+  --destructive-foreground: oklch(1 0 0);
+  --warning: oklch(0.8438 0.1585 84.3);
+  --warning-foreground: oklch(0.1735 0 0);
+  --success: oklch(0.7345 0.1548 145.8891);
+  --success-foreground: oklch(0.1508 0 0);
+  --info: oklch(0.7183 0.1276 254.6);
+  --info-foreground: oklch(0.1476 0 0);
+  --border: #4a4244;
+  --input: #807578; /* 3.7:1 */
+  --ring: var(--brand-redwood-tint); /* 5.9:1 */
+  --chart-1: var(--brand-veneer);
+  --chart-2: var(--brand-redwood-tint);
+  --chart-3: var(--brand-forest-tint);
+  --chart-4: var(--brand-sawdust);
+  --chart-5: var(--brand-sawdust-shade);
+  --sidebar: #2a2426;
+  --sidebar-foreground: var(--brand-sawdust);
+  --sidebar-primary: var(--brand-veneer);
+  --sidebar-primary-foreground: var(--brand-yakisugi);
+  --sidebar-accent: #3a3335;
+  --sidebar-accent-foreground: var(--brand-sawdust);
+  --sidebar-border: #3a3335;
+  --sidebar-ring: var(--brand-redwood-tint);
+  --shadow-color: #000000;
+}
+
 :root,
 [data-context="app"] {
   --spacing: 0.25rem;
@@ -240,6 +493,27 @@
 }
 
 @theme inline {
+  --color-sawdust-tint: var(--brand-sawdust-tint);
+  --color-sawdust: var(--brand-sawdust);
+  --color-sawdust-shade: var(--brand-sawdust-shade);
+  --color-veneer-tint: var(--brand-veneer-tint);
+  --color-veneer: var(--brand-veneer);
+  --color-veneer-shade: var(--brand-veneer-shade);
+  --color-redwood-tint: var(--brand-redwood-tint);
+  --color-redwood: var(--brand-redwood);
+  --color-redwood-shade: var(--brand-redwood-shade);
+  --color-walnut-tint: var(--brand-walnut-tint);
+  --color-walnut: var(--brand-walnut);
+  --color-walnut-shade: var(--brand-walnut-shade);
+  --color-forest-tint: var(--brand-forest-tint);
+  --color-forest: var(--brand-forest);
+  --color-forest-shade: var(--brand-forest-shade);
+  --color-yakisugi-tint: var(--brand-yakisugi-tint);
+  --color-yakisugi: var(--brand-yakisugi);
+  --color-yakisugi-shade: var(--brand-yakisugi-shade);
+  --color-highlight: var(--highlight);
+  --color-highlight-strong: var(--highlight-strong);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -352,5 +626,21 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Brand display face on headings; body text stays in Inter for legibility. */
+  [data-brand="wcosd"] :is(h1, h2, h3) {
+    font-family: var(--font-serif);
+    letter-spacing: -0.005em;
+  }
+  /*
+   * Dialog and popover titles are UI chrome, not display type: React Aria's
+   * <Heading slot="title"> renders an h2, which would otherwise pick up the
+   * serif above. Base layer, so a font-serif utility still opts back in.
+   */
+  [data-brand="wcosd"]
+    :is([role="dialog"], [role="alertdialog"])
+    :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-sans);
+    letter-spacing: normal;
   }
 }

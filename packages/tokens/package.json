@@ -21,13 +21,14 @@
       "require": "./dist/index.cjs"
     },
     "./theme.css": "./dist/theme.css",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./logos/*": "./dist/logos/*"
   },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsup && cp src/theme.css dist/theme.css && rm -rf dist/fonts && cp -r src/fonts dist/fonts",
+    "build": "tsup && cp src/theme.css dist/theme.css && rm -rf dist/fonts dist/logos && cp -r src/fonts dist/fonts && cp -r src/logos dist/logos",
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit"
   },

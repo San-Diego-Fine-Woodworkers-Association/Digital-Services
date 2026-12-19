@@ -1,4 +1,4 @@
-import { type ThemeMode, ThemeProvider } from "@sdwa/tokens";
+import { type ThemeBrand, type ThemeMode, ThemeProvider } from "@sdwa/tokens";
 import type { ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 
@@ -9,6 +9,11 @@ export interface AppLayoutProps {
    * and silently defaulting here would hide that decision.
    */
   theme: ThemeMode;
+  /**
+   * Opt in to the WCoSD brand theme. Leave unset to keep the original
+   * look; apps switch over one at a time.
+   */
+  brand?: ThemeBrand;
   className?: string;
   children?: ReactNode;
 }
@@ -35,11 +40,17 @@ const base = "min-h-screen bg-background text-foreground";
  * situation as `Form`/`Dialog` — rather than via
  * `composeTailwindRenderProps`.
  */
-export function AppLayout({ theme, className, children }: AppLayoutProps) {
+export function AppLayout({
+  theme,
+  brand,
+  className,
+  children,
+}: AppLayoutProps) {
   return (
     <ThemeProvider
       theme={theme}
       context="app"
+      brand={brand}
       className={twMerge(base, className)}
     >
       {children}

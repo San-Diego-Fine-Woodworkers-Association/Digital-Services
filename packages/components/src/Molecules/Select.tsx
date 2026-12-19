@@ -1,3 +1,4 @@
+import { Check, ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   composeRenderProps,
@@ -91,18 +92,10 @@ export function Select<T extends object>({
         {label && <Label>{label}</Label>}
         <RACButton className={twMerge(trigger, sizeStyles.trigger)}>
           <RACSelectValue className="truncate data-[placeholder]:text-muted-foreground" />
-          <svg
+          <ChevronDown
             aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
             className={twMerge(chevron, sizeStyles.icon)}
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
+            />
         </RACButton>
         {description && <Description>{description}</Description>}
         <FieldError>{errorMessage}</FieldError>
@@ -158,18 +151,10 @@ export function SelectItem({ size, ...props }: SelectItemProps) {
         <>
           <span className="flex-1">{children}</span>
           {isSelected && (
-            <svg
+            <Check
               aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
               className={`${sizeStyles.icon} shrink-0`}
-            >
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
+              />
           )}
         </>
       ))}
