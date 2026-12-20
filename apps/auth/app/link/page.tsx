@@ -8,6 +8,7 @@ import { getLinkForStaff, findActiveMemberById, memberDisplayName } from "@/lib/
 import { validateRedirect } from "@/lib/safe-redirect";
 
 import { LinkRequestForm } from "./link-request-form";
+import { BrandLogo } from "@/components/brand-logo";
 
 type SearchParams = Promise<{ returnTo?: string; result?: string }>;
 
@@ -37,12 +38,7 @@ export default async function LinkPage({
           <CardContent className="p-6">
             <div className="flex w-full flex-col gap-5">
               <div className="flex flex-col items-center gap-2 text-center">
-                <h1
-                  className="text-lg font-thin mb-2"
-                  style={{ fontFamily: "Cardo, Franklin Gothic" }}
-                >
-                  San Diego Fine Woodworkers
-                </h1>
+                <BrandLogo className="mb-3 h-20 w-auto" />
                 <h1 className="text-3xl font-bold mb-2">Link your member record</h1>
               </div>
 
@@ -114,9 +110,9 @@ async function StaffBody({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm">
-        You&apos;re signed in as <strong>{email}</strong>. Some SDFWA apps need
-        to know which member you are. Enter the email on your ProClass member
-        record and we&apos;ll send that address a confirmation link.
+        You&apos;re signed in as <strong>{email}</strong>. Some WCoSD tools need
+        to know which member you are. Enter the email on your ProClass record
+        and we&apos;ll send it a confirmation link.
       </p>
       <LinkRequestForm returnTo={returnTo} />
       <p className="text-muted-foreground text-xs">
@@ -137,9 +133,8 @@ function NotStaff() {
   return (
     <div className="flex flex-col gap-3 text-sm">
       <p>
-        Linking is for SDFWA staff accounts (<strong>@sdfwa.org</strong>). You&apos;re
-        signed in with a member login, which already identifies your member
-        record.
+        Linking is only for staff accounts (<strong>@sdfwa.org</strong>). Your
+        member login already identifies you.
       </p>
       <p className="text-muted-foreground text-xs">
         If you have a staff account, sign out and sign in with it, then open

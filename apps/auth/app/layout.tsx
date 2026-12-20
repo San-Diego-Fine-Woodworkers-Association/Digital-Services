@@ -4,8 +4,8 @@ import { AppLayout } from "@sdwa/components";
 import "./globals.css";
 
 export const metadata = {
-  title: "SDFWA Sign In",
-  description: "San Diego Fine Woodworkers Association single sign-on",
+  title: "Sign in · WCoSD",
+  description: "Woodworking Community of San Diego member sign-in",
 };
 
 export default function RootLayout({
@@ -18,7 +18,7 @@ export default function RootLayout({
       <body
         className="font-sans antialiased"
       >
-        <AppLayout theme="light">
+        <AppLayout theme="light" brand="wcosd">
           <Suspense>{children}</Suspense>
         </AppLayout>
       </body>

@@ -14,6 +14,7 @@ import {
 } from "@sdwa/components";
 
 import { authClient } from "@/lib/auth-client";
+import { BrandLogo } from "@/components/brand-logo";
 
 type Mode = "credentials" | "magic_link_pending";
 
@@ -108,30 +109,30 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
           <form onSubmit={isStaff ? (e) => { e.preventDefault(); handleGoogleClick(); } : handleMemberSubmit}>
             <div className="flex w-full flex-col gap-5">
               <div className="flex flex-col items-center gap-2 text-center">
-                <h1 className="text-lg font-thin mb-2" style={{ fontFamily: "Cardo, Franklin Gothic" }}>
-                  San Diego Fine Woodworkers
-                </h1>
-                <h1 className="text-4xl font-bold mb-2">Sign In</h1>
+                <BrandLogo className="mb-3 h-20 w-auto" />
+                <h1 className="text-4xl font-bold mb-2">Sign in</h1>
               </div>
 
               <div className="flex flex-col gap-3 rounded-md border bg-muted/40 p-4 text-sm">
                 <p className="font-medium">
-                  Signing up for classes or shop slots, renewing your
-                  membership, or paying an invoice?
+                  Classes, shop slots, renewals and invoices are in
+                  ProClass.
                 </p>
                 <ExternalLink
                   href={PROCLASS_LOGIN_URL}
                   variant="secondary"
                   className="w-full gap-1"
                 >
-                  Sign in to ProClass
+                  Go to ProClass
                   <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
                 </ExternalLink>
               </div>
 
               <div className="flex items-center gap-3 text-muted-foreground text-xs uppercase tracking-wide">
                 <span className="h-px flex-1 bg-border" />
-                or sign in to sdfwa.org
+                <span>
+                  or sign in to <span className="normal-case">WCoSD</span>
+                </span>
                 <span className="h-px flex-1 bg-border" />
               </div>
 
@@ -163,7 +164,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
               )}
 
               <FieldGroup
-                label="Username or Email"
+                label="ProClass username or email"
                 name="identifier"
                 type="text"
                 value={identifier}
@@ -173,7 +174,6 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                 }}
                 isRequired
                 inputProps={{
-                  placeholder: "Your ProClass username or email",
                   autoComplete: "username",
                   autoCapitalize: "none",
                   spellCheck: false,
@@ -193,7 +193,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                       {submitting ? "Redirecting…" : "Continue with Google"}
                     </Button>
                     <p className="text-center text-muted-foreground text-xs">
-                      SDFWA staff accounts ({STAFF_DOMAIN}) sign in with Google.
+                      Staff: use your {STAFF_DOMAIN} Google account.
                     </p>
                   </div>
                   <button
@@ -214,7 +214,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                     onChange={(value) => setMemberId(value)}
                     isRequired
                     inputProps={{
-                      placeholder: "Your SDFWA Member ID",
+                      placeholder: "On your membership card",
                       autoComplete: "off",
                     }}
                   />
@@ -225,21 +225,15 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                       className="w-full"
                       isDisabled={submitting}
                     >
-                      {submitting ? "Signing in…" : "Sign in to SDFWA.org"}
+                      {submitting ? "Signing in…" : "Sign in"}
                     </Button>
                   </div>
-                  <div className="flex flex-col items-center gap-4 text-muted-foreground">
+                  <div className="flex flex-col items-center text-muted-foreground">
                     <Link
-                      href="/faq#member-id"
+                      href="/faq"
                       className="underline-offset-4 hover:underline"
                     >
-                      Forgot Member ID
-                    </Link>
-                    <Link
-                      href="/faq#username-or-email"
-                      className="underline-offset-4 hover:underline"
-                    >
-                      Forgot username or email
+                      Can&apos;t find your Member ID or username?
                     </Link>
                   </div>
                 </>

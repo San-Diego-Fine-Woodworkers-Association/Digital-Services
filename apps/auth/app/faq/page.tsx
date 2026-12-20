@@ -17,7 +17,7 @@ export default function FaqPage() {
         <Card>
           <CardContent className="flex flex-col gap-8 p-6">
             <div className="flex flex-col gap-2 text-center">
-              <h1 className="text-3xl font-bold">Sign-in Help</h1>
+              <h1 className="text-3xl font-bold">Sign-in help</h1>
               <p className="text-muted-foreground text-balance text-sm">
                 Trouble signing in? Here&apos;s how to track down your details.
               </p>
@@ -71,7 +71,7 @@ export default function FaqPage() {
 
             <div className="flex justify-center">
               <Link href="/login" variant="primary">
-                Back to Sign In
+                Back to sign in
               </Link>
             </div>
           </CardContent>
