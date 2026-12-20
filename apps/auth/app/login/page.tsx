@@ -16,7 +16,7 @@ export default async function LoginPage({
   const session = await getServerSession();
   if (session?.user) redirect(redirectTo);
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-6">
+    <main className="flex min-h-dvh items-center justify-center bg-background p-4 sm:p-6">
       <div className="w-full max-w-sm">
         <LoginForm redirectTo={redirectTo} />
       </div>

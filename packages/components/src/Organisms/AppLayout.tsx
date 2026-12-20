@@ -18,7 +18,9 @@ export interface AppLayoutProps {
   children?: ReactNode;
 }
 
-const base = "min-h-screen bg-background text-foreground";
+// dvh, not vh (min-h-screen): on mobile Safari 100vh is the height with the
+// toolbars hidden, so a 100vh page always scrolls by the toolbar height.
+const base = "min-h-dvh bg-background text-foreground";
 
 /**
  * App-shell background and token injection for a whole application (SDF-42).
@@ -28,7 +30,7 @@ const base = "min-h-screen bg-background text-foreground";
  * *AppLayout* specifically, as opposed to a future `ContentLayout` using
  * `context="content"` — the tokens package's `data-context` split already
  * anticipates that boundary, see `theme.css`), and applies the base
- * `min-h-screen bg-background text-foreground` styling consumers otherwise
+ * `min-h-dvh bg-background text-foreground` styling consumers otherwise
  * pulled in via a global stylesheet.
  *
  * It does not compose app-specific layout (centering, nav chrome, sidebars).

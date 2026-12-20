@@ -11,7 +11,8 @@ import { type FieldSize, useFieldSize } from "../utils/fieldSize.js";
  */
 export interface InputProps extends Omit<RACInputProps, "size"> {
   /**
-   * `default` (the original `text-sm`, about 38 px tall) or `large` (at
+   * `default` (about 38 px tall; 14 px text with a mouse or trackpad,
+   * 16 px on touch screens so iOS doesn't zoom on focus) or `large` (at
    * least 48 px tall, `text-lg`). Unset, it follows the nearest
    * FieldSizeProvider or sized field (e.g. `<TextField size="large">`).
    */
@@ -19,7 +20,11 @@ export interface InputProps extends Omit<RACInputProps, "size"> {
 }
 
 const base =
-  "rounded-md border border-input bg-background px-3 py-2 text-sm outline-none " +
+  "rounded-md border border-input bg-background px-3 py-2 outline-none " +
+  // 16px text on touch screens: iOS Safari zooms the page into any focused
+  // field under 16px. Line height stays 20px so the field is still 38px
+  // tall; mouse/trackpad users keep the original 14px.
+  "text-base/5 pointer-fine:text-sm " +
   "data-[focused]:ring-2 data-[focused]:ring-ring " +
   "data-[invalid]:border-destructive " +
   "data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
@@ -30,7 +35,7 @@ const base =
  */
 const sizeStyles: Record<FieldSize, string> = {
   default: "",
-  large: "min-h-12 px-4 py-2 text-lg",
+  large: "min-h-12 px-4 py-2 text-lg pointer-fine:text-lg",
 };
 
 /** Thin wrapper over react-aria-components' Input (SDF-17). */
