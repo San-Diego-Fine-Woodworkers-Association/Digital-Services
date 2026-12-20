@@ -35,7 +35,7 @@ export interface SelectProps<T extends object>
   /** SelectItem elements, or a function rendering one per `items` entry. */
   children: ReactNode | ((item: T) => ReactNode);
   /**
-   * `default` (the original `text-sm`; the trigger is about 38 px tall) or
+   * `default` (16 px text, like Input; the trigger is about 38 px tall) or
    * `large` (trigger and options at least 48 px tall, `text-lg`). Applies
    * to the Label, Description, FieldError and SelectItems inside too.
    * Unset, it follows the nearest FieldSizeProvider.
@@ -47,7 +47,7 @@ const base = "group flex flex-col gap-1";
 
 const trigger =
   "flex w-full items-center justify-between gap-2 rounded-md border border-input bg-background " +
-  "px-3 py-2 text-start text-sm outline-none " +
+  "px-3 py-2 text-start text-base/5 outline-none " +
   "data-[focus-visible]:ring-2 data-[focus-visible]:ring-ring " +
   "group-data-[invalid]:border-destructive " +
   "group-data-[disabled]:pointer-events-none group-data-[disabled]:opacity-50";
@@ -111,14 +111,14 @@ export function Select<T extends object>({
 
 export interface SelectItemProps extends RACListBoxItemProps {
   /**
-   * `default` (at least 44 px tall, `text-sm`) or `large` (at least 48 px
+   * `default` (at least 44 px tall, 16 px text) or `large` (at least 48 px
    * tall, `text-lg`). Unset, it follows its Select's size.
    */
   size?: FieldSize;
 }
 
 const itemBase =
-  "flex min-h-11 cursor-default items-center gap-2 rounded-sm px-3 py-2 text-sm outline-none " +
+  "flex min-h-11 cursor-default items-center gap-2 rounded-sm px-3 py-2 text-base/5 outline-none " +
   "data-[focused]:bg-accent data-[focused]:text-accent-foreground " +
   "data-[disabled]:opacity-50";
 
