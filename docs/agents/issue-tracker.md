@@ -1,64 +1,54 @@
-# Issue tracker: Linear
+# Issue tracker: GitHub
 
-Issues and specs for this repo live in Linear, team **SDFWA Web Infra** (key `SDF`).
-Use the `linear-server` MCP tools for all operations — no CLI is needed.
+Issues and specs for this repo live as GitHub issues on
+`San-Diego-Fine-Woodworkers-Association/Digital-Services`. Use the `gh` CLI for all operations.
+(This repo used to track work in Linear. It doesn't any more.)
 
 ## Conventions
 
-- **Create an issue**: `save_issue` with `team: "SDF"` and a `title` (omit `id`).
-- **Update an issue**: `save_issue` with `id` set to the issue ID/identifier (e.g. `SDF-123`).
-- **Read an issue**: `get_issue` with the identifier (e.g. `SDF-123`).
-- **List issues**: `list_issues` with `team: "SDF"`, filtered by `state`, `label`, `assignee`, etc.
-- **Comment on an issue**: `save_comment` with `issueId` set to the identifier.
-- **Read comments**: `list_comments` with `issueId` set to the identifier.
-- **Labels**: `list_issue_labels` to see existing labels; `save_issue` with `addLabels`/`removeLabels`
-  to change them; `create_issue_label` / `save_issue_label` to define new ones.
-- **Close**: `save_issue` with `id` and `state` set to the team's "done"/"canceled" state name.
+- **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
+- **Read an issue**: `gh issue view <number> --comments`.
+- **List issues**: `gh issue list --state open --json number,title,body,labels --jq '[.[] | {number, title, labels: [.labels[].name]}]'`, with `--label` and `--state` filters as needed.
+- **Comment on an issue**: `gh issue comment <number> --body "..."`
+- **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
+- **Close**: `gh issue close <number> --comment "..."`
+- **Titles** start with the kind of work: `Research:`, `Decide:`, `Build:`, `Task:`, or `Epic:` for a parent issue.
 
-Resolve the team by name or key (`"SDF"` or `"SDFWA Web Infra"`); `get_team` / `list_teams` can
-confirm details if ambiguous.
+Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
+
+GitHub shares one number space across issues and PRs, so a bare `#42` may be either: resolve with
+`gh pr view 42` and fall back to `gh issue view 42`.
 
 ## When a skill says "publish to the issue tracker"
 
-Create a Linear issue via `save_issue` (`team: "SDF"`).
+Create a GitHub issue.
 
 ## When a skill says "fetch the relevant ticket"
 
-Call `get_issue` with the Linear identifier (e.g. `SDF-123`).
+Run `gh issue view <number> --comments`.
 
-## Projects as epics
+## Epics: a parent issue with sub-issues
 
-Linear **Projects** are treated as epics: a body of related issues with a shared goal, lead, and
-timeline. Attach an issue to its epic with the `project` field on `save_issue`, not `parentId`
-(`parentId` is for issue-to-issue sub-issue hierarchy, not project membership).
+An **epic** is one issue titled `Epic: …` whose body holds the destination, the why, the
+phases and the ground rules. Its tickets are GitHub **sub-issues**, so the epic shows a progress
+bar and lists its children in order. Example: #38.
 
-- **Create/update a project**: `save_project` with `name` and `addTeams: ["SDF"]` on create.
-- **Read a project**: `get_project` (add `includeMilestones`/`includeMembers` as needed).
-- **List projects**: `list_projects` with `team: "SDF"`.
-- **Attach an issue to its epic**: `save_issue` with `id` and `project: "<project name or id>"`.
-- **Sub-phases within an epic**: `save_milestone` / `list_milestones`, scoped to a `project`.
+- **Add a child**: `gh api --method POST repos/<owner>/<repo>/issues/<epic>/sub_issues -F sub_issue_id=<child-db-id>`.
+- **Database id**: `<…-db-id>` is the issue's numeric database id (`gh api repos/<owner>/<repo>/issues/<n> --jq .id`), _not_ its `#number` or `node_id`.
+- **Child body**: starts with `Part of #<epic> · Phase <n>`, and says which repo the code lives in when it isn't this one.
+- **Blocking**: GitHub's native issue dependencies:
+  `gh api --method POST repos/<owner>/<repo>/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`.
+  Also end the child body with a `**Blocked by:** #<n>, #<n>` line for readers. A ticket is
+  unblocked when every blocker is closed (`issue_dependencies_summary.blocked_by` is 0).
+- **Superseding issues elsewhere**: when an epic absorbs tickets from another repo, close each old
+  ticket with a comment pointing to the issue that took it over.
 
 ## Wayfinding operations
 
-Used by `/wayfinder`. The **map** is a Linear Project; **children** are issues attached to it.
+Used by `/wayfinder`. The **map** is an epic as above; **children** are its sub-issues.
 
-- **Map**: a Project created with `save_project` (`name`, `addTeams: ["SDF"]`). Keep the
-  Notes / Decisions-so-far / Fog write-up in the project `description`, and use
-  `save_status_update` for point-in-time progress snapshots.
-- **Child ticket**: an issue created with `save_issue` (`team: "SDF"`, `project: "<map project>"`).
-  Use issue `labels` for `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`) if that
-  vocabulary is adopted. Once claimed, `assignee` is set to the driving dev.
-- **Blocking**: native Linear issue relations — `save_issue` with `blockedBy`/`blocks` (issue
-  IDs/identifiers). A ticket is unblocked when every entry in `blockedBy` is resolved.
-- **Frontier query**: `list_issues` with `project: "<map project>"` and an open `state`; drop any
-  issue with an unresolved `blockedBy` relation or an existing `assignee`; first in project order
-  wins.
-- **Claim**: `save_issue` with `id` and `assignee: "me"`, the session's first write.
-- **Resolve**: `save_comment` with the answer, then `save_issue` with `state` set to done, then
-  append a decision pointer to the map project's `description` (Decisions-so-far) via `save_project`
-  with `patch`.
-- **Milestones**: for a map big enough to warrant phases, use `save_milestone` (scoped to the map
-  project) to group tickets into rough stages (e.g. "Migration" → "Ingestion" → "GHL push"). Prefer
-  this over a flat ticket list when the map has more than ~8-10 tickets or clear sequential phases —
-  it gives the human a phase-level view in Linear's UI without changing how the frontier query or
-  native blocking edges work.
+- **Map**: the epic issue, holding the Notes / Decisions-so-far / Fog write-up in its body.
+- **Child ticket**: a sub-issue of the map. Optional labels `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`), created on first use. The title prefix already carries the type. Once claimed, the ticket is assigned to the driving dev.
+- **Frontier query**: list the map's open sub-issues (`gh api repos/<owner>/<repo>/issues/<map>/sub_issues`), drop any with an open blocker or an assignee; first in map order wins.
+- **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
+- **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then append a pointer (gist + link) to the map's Decisions-so-far.
