@@ -27,8 +27,8 @@ type Props = {
 
 export function magicLinkSubject(purpose: MagicLinkPurpose = "sign_in"): string {
   return purpose === "member_link"
-    ? "Confirm linking your WCSD member record to your staff account"
-    : "Confirm this device to sign in to WCSD";
+    ? "Confirm linking your WCoSD member record to your staff account"
+    : "Confirm this device to sign in to WCoSD";
 }
 
 export function MagicLinkEmail({
@@ -44,19 +44,19 @@ export function MagicLinkEmail({
       <Head />
       <Preview>
         {isLink
-          ? "Confirm linking your member record to your WCSD staff account"
-          : "Confirm this device to sign in to WCSD"}
+          ? "Confirm linking your member record to your WCoSD staff account"
+          : "Confirm this device to sign in to WCoSD"}
       </Preview>
       <Body style={{ fontFamily: "system-ui, sans-serif", padding: "24px" }}>
         <Container style={{ maxWidth: 480 }}>
           <Heading style={{ fontSize: 20 }}>
-            {isLink ? "Link your member record" : "Sign in to WCSD"}
+            {isLink ? "Link your member record" : "Sign in to WCoSD"}
           </Heading>
           <Text>{greeting}</Text>
           {isLink ? (
             <Text>
-              Someone signed in as <strong>{staffEmail ?? "a WCSD staff account"}</strong>{" "}
-              asked to link this WCSD member record to that staff account. If
+              Someone signed in as <strong>{staffEmail ?? "a WCoSD staff account"}</strong>{" "}
+              asked to link this WCoSD member record to that staff account. If
               that was you, open the link below in the browser where you&apos;re
               signed in with that staff account. This link expires in 15
               minutes and can only be used once.

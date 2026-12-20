@@ -130,7 +130,9 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
 
               <div className="flex items-center gap-3 text-muted-foreground text-xs uppercase tracking-wide">
                 <span className="h-px flex-1 bg-border" />
-                or sign in to WCSD
+                <span>
+                  or sign in to <span className="normal-case">WCoSD</span>
+                </span>
                 <span className="h-px flex-1 bg-border" />
               </div>
 

@@ -4,7 +4,7 @@ import { AppLayout } from "@sdwa/components";
 import "./globals.css";
 
 export const metadata = {
-  title: "Sign in · WCSD",
+  title: "Sign in · WCoSD",
   description: "Woodworking Community of San Diego member sign-in",
 };
 

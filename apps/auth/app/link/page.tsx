@@ -110,7 +110,7 @@ async function StaffBody({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm">
-        You&apos;re signed in as <strong>{email}</strong>. Some WCSD tools need
+        You&apos;re signed in as <strong>{email}</strong>. Some WCoSD tools need
         to know which member you are. Enter the email on your ProClass record
         and we&apos;ll send it a confirmation link.
       </p>
