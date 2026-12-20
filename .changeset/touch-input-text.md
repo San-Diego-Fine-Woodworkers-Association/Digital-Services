@@ -1,9 +1,10 @@
 ---
-"@sdwa/components": patch
+"@sdwa/components": minor
 ---
 
-Stop iOS Safari zooming into form fields: `Input` and `TextArea` now use
-16px text on touch screens (`pointer: coarse`) and keep 14px with a mouse or
-trackpad. Field height is unchanged (38px). `AppLayout` uses `min-h-dvh`
-instead of `min-h-screen`, so pages no longer scroll by the mobile toolbar
-height.
+Field text is 16px on every device: `Input`, `TextArea`, and `Select`'s
+trigger and options (previously 14px). This stops iOS Safari zooming into a
+focused field and reads better; line heights are unchanged, so fields stay
+38px tall (Select options 44px). Labels, descriptions, checkboxes and
+buttons stay 14px. `AppLayout` uses `min-h-dvh` instead of `min-h-screen`,
+so pages no longer scroll by the mobile toolbar height.
