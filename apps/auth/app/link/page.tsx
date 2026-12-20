@@ -8,6 +8,7 @@ import { getLinkForStaff, findActiveMemberById, memberDisplayName } from "@/lib/
 import { validateRedirect } from "@/lib/safe-redirect";
 
 import { LinkRequestForm } from "./link-request-form";
+import { BrandLogo } from "@/components/brand-logo";
 
 type SearchParams = Promise<{ returnTo?: string; result?: string }>;
 
@@ -37,12 +38,7 @@ export default async function LinkPage({
           <CardContent className="p-6">
             <div className="flex w-full flex-col gap-5">
               <div className="flex flex-col items-center gap-2 text-center">
-                <h1
-                  className="text-lg font-thin mb-2"
-                  style={{ fontFamily: "Cardo, Franklin Gothic" }}
-                >
-                  San Diego Fine Woodworkers
-                </h1>
+                <BrandLogo className="mb-3 h-20 w-auto" />
                 <h1 className="text-3xl font-bold mb-2">Link your member record</h1>
               </div>
 

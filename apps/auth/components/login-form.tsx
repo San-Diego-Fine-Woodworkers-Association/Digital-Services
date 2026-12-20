@@ -14,6 +14,7 @@ import {
 } from "@sdwa/components";
 
 import { authClient } from "@/lib/auth-client";
+import { BrandLogo } from "@/components/brand-logo";
 
 type Mode = "credentials" | "magic_link_pending";
 
@@ -108,9 +109,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
           <form onSubmit={isStaff ? (e) => { e.preventDefault(); handleGoogleClick(); } : handleMemberSubmit}>
             <div className="flex w-full flex-col gap-5">
               <div className="flex flex-col items-center gap-2 text-center">
-                <h1 className="text-lg font-thin mb-2" style={{ fontFamily: "Cardo, Franklin Gothic" }}>
-                  San Diego Fine Woodworkers
-                </h1>
+                <BrandLogo className="mb-3 h-20 w-auto" />
                 <h1 className="text-4xl font-bold mb-2">Sign In</h1>
               </div>
 

@@ -18,7 +18,7 @@ export default function RootLayout({
       <body
         className="font-sans antialiased"
       >
-        <AppLayout theme="light">
+        <AppLayout theme="light" brand="wcosd">
           <Suspense>{children}</Suspense>
         </AppLayout>
       </body>
