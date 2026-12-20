@@ -13,6 +13,7 @@ export { FieldError, type FieldErrorProps } from "./Atoms/FieldError.js";
 export { Input, type InputProps } from "./Atoms/Input.js";
 export { Label, type LabelProps } from "./Atoms/Label.js";
 export { Link, type LinkProps, type LinkVariant } from "./Atoms/Link.js";
+export { NavLink, type NavLinkProps } from "./Atoms/NavLink.js";
 export {
   Modal,
   ModalOverlay,
@@ -41,6 +42,21 @@ export {
   Breadcrumbs,
   type BreadcrumbsProps,
 } from "./Molecules/Breadcrumbs.js";
+export {
+  Calendar,
+  type CalendarProps,
+} from "./Molecules/Calendar.js";
+/**
+ * Date helpers for Calendar values, re-exported so apps don't need their
+ * own @internationalized/date dependency.
+ */
+export {
+  CalendarDate,
+  type DateValue,
+  getLocalTimeZone,
+  parseDate,
+  today,
+} from "@internationalized/date";
 export {
   Card,
   CardContent,
@@ -89,6 +105,16 @@ export {
   type SelectItemProps,
   type SelectProps,
 } from "./Molecules/Select.js";
+export {
+  Cell,
+  Column,
+  type ColumnProps,
+  Row,
+  Table,
+  TableBody,
+  TableHeader,
+  type TableProps,
+} from "./Molecules/Table.js";
 export { TextField, type TextFieldProps } from "./Molecules/TextField.js";
 export {
   type ToastContent,
@@ -100,6 +126,14 @@ export {
   toastQueue,
 } from "./Molecules/Toast.js";
 export { AppLayout, type AppLayoutProps } from "./Organisms/AppLayout.js";
+export {
+  AppShell,
+  type AppShellProps,
+  BottomNav,
+  BottomNavLink,
+  type BottomNavLinkProps,
+  type BottomNavProps,
+} from "./Organisms/AppShell.js";
 export { Form, type FormProps } from "./Organisms/Form.js";
 export {
   buttonBase,

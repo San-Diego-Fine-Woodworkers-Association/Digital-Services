@@ -140,6 +140,7 @@
       "name": "@sdwa/components",
       "version": "0.5.0",
       "dependencies": {
+        "@internationalized/date": "^3.12.4",
         "@sdwa/tokens": "workspace:^",
         "lucide-react": "^0.563.0",
         "react-aria-components": "^1.21.1",
