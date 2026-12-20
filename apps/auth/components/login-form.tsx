@@ -91,7 +91,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
 
   return (
     <Card>
-      <CardContent className="p-6">
+      <CardContent className="p-5 sm:p-6">
         {mode === "magic_link_pending" && pollToken ? (
           <PendingState
             sentTo={sentTo}
@@ -107,10 +107,10 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
           />
         ) : (
           <form onSubmit={isStaff ? (e) => { e.preventDefault(); handleGoogleClick(); } : handleMemberSubmit}>
-            <div className="flex w-full flex-col gap-5">
+            <div className="flex w-full flex-col gap-4 sm:gap-5">
               <div className="flex flex-col items-center gap-2 text-center">
-                <BrandLogo className="mb-3 h-20 w-auto" />
-                <h1 className="text-4xl font-bold mb-2">Sign in</h1>
+                <BrandLogo className="mb-1 h-16 w-auto sm:mb-3 sm:h-20" />
+                <h1 className="text-4xl font-bold sm:mb-2">Sign in</h1>
               </div>
 
               <div className="flex flex-col gap-3 rounded-md border bg-muted/40 p-4 text-sm">

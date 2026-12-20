@@ -12,7 +12,7 @@ import {
 
 export default function FaqPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-6">
+    <main className="flex min-h-dvh items-center justify-center bg-background p-4 sm:p-6">
       <div className="w-full max-w-lg">
         <Card>
           <CardContent className="flex flex-col gap-8 p-6">
