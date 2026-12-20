@@ -4,8 +4,8 @@ import { AppLayout } from "@sdwa/components";
 import "./globals.css";
 
 export const metadata = {
-  title: "SDFWA Sign In",
-  description: "San Diego Fine Woodworkers Association single sign-on",
+  title: "Sign in · WCSD",
+  description: "Woodworking Community of San Diego member sign-in",
 };
 
 export default function RootLayout({

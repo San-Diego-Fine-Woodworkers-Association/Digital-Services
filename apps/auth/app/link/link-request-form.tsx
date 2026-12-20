@@ -27,7 +27,7 @@ const MESSAGES: Record<
   signed_out: { variant: "error", text: "Your session ended. Sign in again." },
   not_staff: {
     variant: "error",
-    text: "Linking is only for SDFWA staff (@sdfwa.org) accounts.",
+    text: "Linking is only for staff accounts (@sdfwa.org).",
   },
 };
 

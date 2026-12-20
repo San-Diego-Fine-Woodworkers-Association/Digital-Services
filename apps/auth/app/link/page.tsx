@@ -110,9 +110,9 @@ async function StaffBody({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm">
-        You&apos;re signed in as <strong>{email}</strong>. Some SDFWA apps need
-        to know which member you are. Enter the email on your ProClass member
-        record and we&apos;ll send that address a confirmation link.
+        You&apos;re signed in as <strong>{email}</strong>. Some WCSD tools need
+        to know which member you are. Enter the email on your ProClass record
+        and we&apos;ll send it a confirmation link.
       </p>
       <LinkRequestForm returnTo={returnTo} />
       <p className="text-muted-foreground text-xs">
@@ -133,9 +133,8 @@ function NotStaff() {
   return (
     <div className="flex flex-col gap-3 text-sm">
       <p>
-        Linking is for SDFWA staff accounts (<strong>@sdfwa.org</strong>). You&apos;re
-        signed in with a member login, which already identifies your member
-        record.
+        Linking is only for staff accounts (<strong>@sdfwa.org</strong>). Your
+        member login already identifies you.
       </p>
       <p className="text-muted-foreground text-xs">
         If you have a staff account, sign out and sign in with it, then open
