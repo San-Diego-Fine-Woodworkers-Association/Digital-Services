@@ -2,7 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { db, userSettingsTable } from "@/lib/db";
-import { getSession, getUser } from "@/lib/auth/session";
+import { actingMember, actingMemberId, getSession } from "@/lib/auth/session";
 
 export async function getContactInfo(fairId: string): Promise<{
 	contactValidated: boolean;
@@ -11,22 +11,19 @@ export async function getContactInfo(fairId: string): Promise<{
 } | null> {
 	const session = await getSession();
 	if (!session) return null;
-	if (!session.user.memberId) {
+	if (!actingMemberId(session)) {
 		return { contactValidated: true, address: "", phone: "" };
 	}
 
-	const [currentUser, settings] = await Promise.all([
-		getUser(),
+	const [member, settings] = await Promise.all([
+		actingMember(session),
 		db.query.userSettingsTable.findFirst({
 			where: and(
-				eq(userSettingsTable.memberId, session.user.memberId),
+				eq(userSettingsTable.memberId, actingMemberId(session) ?? ""),
 				eq(userSettingsTable.fairId, fairId)
 			),
 		}),
 	]);
-
-	const member =
-		currentUser && "member" in currentUser ? currentUser.member : null;
 
 	return {
 		contactValidated: settings?.contactValidated ?? false,
@@ -40,11 +37,12 @@ export async function confirmContactDetails(
 ): Promise<{ success: boolean; error?: string }> {
 	const session = await getSession();
 	if (!session) return { success: false, error: "You must be logged in." };
-	if (!session.user.memberId) return { success: true };
+	const memberId = actingMemberId(session);
+	if (!memberId) return { success: true };
 
 	await db
 		.insert(userSettingsTable)
-		.values({ memberId: session.user.memberId, fairId, contactValidated: true })
+		.values({ memberId, fairId, contactValidated: true })
 		.onConflictDoUpdate({
 			target: userSettingsTable.memberId,
 			set: { fairId, contactValidated: true },

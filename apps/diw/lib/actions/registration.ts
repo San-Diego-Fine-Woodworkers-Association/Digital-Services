@@ -3,7 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { db, registrationsTable, slotsTable, userSettingsTable } from "../db";
-import { getSession, getUser } from "../auth/session";
+import { actingMember, actingMemberId, getSession } from "../auth/session";
 import { formatSlotTime } from "../fair-time";
 
 async function getMemberRegistrations(memberId: string) {
@@ -25,9 +25,9 @@ export async function registerForSlot(slotId: string): Promise<{ success: boolea
 		return { success: false, error: "You must be logged in to register." };
 	}
 
-	const memberId = session.user.memberId;
+	const memberId = actingMemberId(session);
 	if (!memberId) {
-		return { success: false, error: "Only members can register for slots." };
+		return { success: false, error: "Only members with an active membership can register for slots." };
 	}
 
 	// Server-side contact validation gate
@@ -50,9 +50,11 @@ export async function registerForSlot(slotId: string): Promise<{ success: boolea
 		}
 	}
 
-	const currentUser = await getUser();
-	const name = currentUser?.name ?? session.user.email;
-	const email = session.user.email;
+	// Registered under the member record's name and email, whether they
+	// signed in as the member or with a linked staff account.
+	const member = await actingMember(session);
+	const name = member?.name ?? session.user.email;
+	const email = member?.email ?? session.user.email;
 
 	const result = await db.transaction(async (tx) => {
 		const slot = await tx.query.slotsTable.findFirst({
@@ -126,7 +128,7 @@ export async function cancelRegistration(registrationId: string): Promise<{ succ
 		return { success: false, error: "Registration not found." };
 	}
 
-	if (registration.memberId !== session.user.memberId) {
+	if (registration.memberId !== actingMemberId(session)) {
 		return { success: false, error: "You can only cancel your own registrations." };
 	}
 
@@ -138,10 +140,10 @@ export async function cancelRegistration(registrationId: string): Promise<{ succ
 }
 
 export async function getMyRegistrations() {
-	const session = await getSession();
-	if (!session?.user.memberId) {
+	const memberId = actingMemberId(await getSession());
+	if (!memberId) {
 		return [];
 	}
 
-	return await getMemberRegistrations(session.user.memberId);
+	return await getMemberRegistrations(memberId);
 }

@@ -4,7 +4,7 @@ import { Skeleton } from "@sdwa/components";
 import { getActiveFair, getRolesWithSlots } from "@/lib/actions/fair";
 import { getMyRegistrations } from "@/lib/actions/registration";
 import { getContactInfo } from "@/lib/actions/contact";
-import { getSession } from "@/lib/auth/session";
+import { accessTo, actingMemberId, getSession } from "@/lib/auth/session";
 import { FairRegistrationClient } from "./fair-registration-client";
 
 async function FairRegistrationContent() {
@@ -32,8 +32,8 @@ async function FairRegistrationContent() {
 	return (
 		<FairRegistrationClient
 			roles={roles}
-			isLoggedIn={!!session}
-			memberId={session?.user.memberId ?? null}
+			memberAccess={accessTo(session, "member", "/fair-registration").status}
+			memberId={actingMemberId(session)}
 			userRegistrations={userRegistrations}
 			fairStartDate={fair.startDate}
 			fairEndDate={fair.endDate}

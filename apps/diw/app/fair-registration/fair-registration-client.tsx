@@ -6,6 +6,7 @@ import { CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button, Calendar, type DateValue, Dialog, DialogTrigger, parseDate, Popover, toast } from "@sdwa/components";
 import { cn } from "@/lib/cn";
 import { ConfirmDialog } from "@/components/registration/confirm-dialog";
+import type { Access } from "@sdfwa/auth-client";
 import { RegisterButton } from "@/components/register-button";
 import { useSwipe } from "@/hooks/use-swipe";
 import { registerForSlot } from "@/lib/actions/registration";
@@ -47,7 +48,8 @@ interface UserRegistration {
 
 interface FairRegistrationClientProps {
 	roles: RoleWithSlots[];
-	isLoggedIn: boolean;
+	/** What Register does for this session (see accessFor in @sdfwa/auth-client). */
+	memberAccess: Access["status"];
 	memberId: string | null;
 	userRegistrations: UserRegistration[];
 	fairStartDate: string;
@@ -116,7 +118,7 @@ function getConflictReason(
 
 export function FairRegistrationClient({
 	roles,
-	isLoggedIn,
+	memberAccess,
 	memberId,
 	userRegistrations,
 	fairStartDate,
@@ -137,13 +139,17 @@ export function FairRegistrationClient({
 	const [contactValidatedLocal, setContactValidatedLocal] = useState(contactValidated);
 
 	useEffect(() => {
+		// Back from signing in or linking accounts with a slot picked: pick up
+		// where they left off, if they can register now.
 		const slotId = searchParams.get("slot");
 		if (slotId) {
-			setPendingSlotId(slotId);
-			setDialogPhase("confirm");
+			if (memberAccess === "ok") {
+				setPendingSlotId(slotId);
+				setDialogPhase("confirm");
+			}
 			router.replace("/fair-registration");
 		}
-	}, [searchParams, router]);
+	}, [searchParams, router, memberAccess]);
 
 	const pendingSlot = useMemo(() => {
 		if (!pendingSlotId) return null;
@@ -486,7 +492,7 @@ export function FairRegistrationClient({
 				<RegisterButton
 					slotId={slot.id}
 					isFull={false}
-					isLoggedIn={isLoggedIn}
+					memberAccess={memberAccess}
 					isRegistered={isRegistered}
 					registrationId={userReg?.id ?? null}
 					conflictReason={conflictReason}

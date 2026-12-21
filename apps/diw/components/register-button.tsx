@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertDialog, Button, Link, toast } from "@sdwa/components";
+import { linkUrl, loginUrl, type Access } from "@sdfwa/auth-client";
 import { cancelRegistration } from "@/lib/actions/registration";
 import { useAppConfig } from "@/lib/app-config";
 import { formatFairDate, formatSlotTime } from "@/lib/fair-time";
@@ -10,7 +11,7 @@ import { formatFairDate, formatSlotTime } from "@/lib/fair-time";
 interface RegisterButtonProps {
 	slotId: string;
 	isFull: boolean;
-	isLoggedIn: boolean;
+	memberAccess: Access["status"];
 	isRegistered: boolean;
 	registrationId: string | null;
 	conflictReason: string | null;
@@ -33,7 +34,7 @@ function formatDate(d: string) {
 export function RegisterButton({
 	slotId,
 	isFull,
-	isLoggedIn,
+	memberAccess,
 	isRegistered,
 	registrationId,
 	conflictReason,
@@ -88,17 +89,32 @@ export function RegisterButton({
 				</p>
 			</>
 		);
-	} else {
-		button = !isLoggedIn ? (
-			<Link
-				variant="primary"
-				href={`${authBaseUrl}/login?redirect=${encodeURIComponent(
-					`${appBaseUrl}/fair-registration?slot=${slotId}`,
-				)}`}
-			>
+	} else if (memberAccess === "inactive") {
+		button = (
+			<>
+				<Button isDisabled variant="outline" aria-describedby={`inactive-${slotId}`}>
+					Register
+				</Button>
+				<p id={`inactive-${slotId}`} className="text-muted-foreground text-xs">
+					Your membership isn&apos;t active in ProClass.
+				</p>
+			</>
+		);
+	} else if (memberAccess !== "ok") {
+		// Signed out: sign in. Signed in with a staff account not yet linked to
+		// a member record: link them. Either way, come back to this slot.
+		const returnTo = `${appBaseUrl}/fair-registration?slot=${slotId}`;
+		const href =
+			memberAccess === "sign_in"
+				? loginUrl(returnTo, { authBaseUrl })
+				: linkUrl(returnTo, { authBaseUrl, need: "member" });
+		button = (
+			<Link variant="primary" href={href}>
 				Register
 			</Link>
-		) : (
+		);
+	} else {
+		button = (
 			<Button onPress={onRegisterClick} isDisabled={isRegistering}>
 				{isRegistering ? "Registering..." : "Register"}
 			</Button>

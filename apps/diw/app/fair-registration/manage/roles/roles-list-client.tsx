@@ -38,7 +38,7 @@ export function RolesListClient({ fairId, roles }: RolesListClientProps) {
 		setLoading(false);
 		toast.success("Role created.");
 		if (result?.id) {
-			router.push(`/fair-registration/admin/roles/${result.id}`);
+			router.push(`/fair-registration/manage/roles/${result.id}`);
 		}
 		router.refresh();
 	}
@@ -100,7 +100,7 @@ export function RolesListClient({ fairId, roles }: RolesListClientProps) {
 							<Card key={role.id}>
 								<CardContent className="p-4 flex items-center justify-between gap-4">
 									<Link
-										href={`/fair-registration/admin/roles/${role.id}`}
+										href={`/fair-registration/manage/roles/${role.id}`}
 										className="flex-1 no-underline"
 									>
 										<span className="font-medium">{role.name}</span>

@@ -8,7 +8,7 @@ function buildBreadcrumbs(crumbs: { label: string; segment: string }[]) {
 	return crumbs.reduce((acc, { label, segment }, index) => {
 		const href = crumbs.slice(0, index + 1).map(c => c.segment).join("/");
 
-		return [...acc, { label, href: "/fair-registration/admin/" + href }];
+		return [...acc, { label, href: "/fair-registration/manage/" + href }];
 	}, [] as { label: string; href: string }[]);
 }
 
@@ -21,7 +21,7 @@ export function AdminLayoutClient({
 }) {
 	const pathname = usePathname();
 	const segments = pathname
-		.replace("/fair-registration/admin", "")
+		.replace("/fair-registration/manage", "")
 		.split("/")
 		.filter(Boolean)
 		.map(segment => ({ segment, label: breadcrumbOverrides?.[segment] ?? startCase(segment) }));
@@ -35,7 +35,7 @@ export function AdminLayoutClient({
 				<div className="border-b px-4 py-3">
 					<div className="mx-auto w-full max-w-[1200px]">
 						<Breadcrumbs>
-							<Breadcrumb href="/fair-registration/admin">Dashboard</Breadcrumb>
+							<Breadcrumb href="/fair-registration/manage">Manage</Breadcrumb>
 							{crumbs.map((crumb, i) => (
 								<Breadcrumb
 									key={crumb.href}
