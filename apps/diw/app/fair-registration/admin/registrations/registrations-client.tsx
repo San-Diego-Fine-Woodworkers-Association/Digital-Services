@@ -2,28 +2,19 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Plus } from "lucide-react";
-import { Button } from "@sdfwa/ui/components/button";
+import { Plus, Trash2 } from "lucide-react";
 import {
 	AlertDialog,
-	AlertDialogContent,
-	AlertDialogHeader,
-	AlertDialogTitle,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogCancel,
-	AlertDialogAction,
-} from "@sdfwa/ui/components/alert-dialog";
-import {
+	Button,
+	Cell,
+	Column,
+	Link,
+	Row,
 	Table,
 	TableBody,
-	TableCell,
-	TableHead,
 	TableHeader,
-	TableRow,
-} from "@sdfwa/ui/components/table";
-import { toast } from "@sdfwa/ui/components/sonner";
+	toast,
+} from "@sdwa/components";
 import { adminDeleteRegistration } from "@/lib/actions/admin";
 import { formatFairDate, formatSlotTime } from "@/lib/fair-time";
 import { AdminRegisterDialog } from "./admin-register-dialog";
@@ -66,15 +57,11 @@ export function RegistrationsClient({
 	roles: RoleWithSlots[];
 }) {
 	const router = useRouter();
-	const [deletingId, setDeletingId] = useState<string | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<RegistrationRow | null>(null);
 	const [showRegisterDialog, setShowRegisterDialog] = useState(false);
 
 	async function handleDelete(reg: RegistrationRow) {
-		setDeleteTarget(null);
-		setDeletingId(reg.registrationId);
 		await adminDeleteRegistration(reg.registrationId);
-		setDeletingId(null);
 		toast.success("Registration deleted.");
 		router.refresh();
 	}
@@ -82,84 +69,74 @@ export function RegistrationsClient({
 	return (
 		<div>
 			<div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-				<h1 className="text-2xl font-bold">
+				<h1 className="text-3xl">
 					Registrations ({registrations.length})
 				</h1>
 				<div className="flex gap-2">
-					<Button onClick={() => setShowRegisterDialog(true)} className="gap-2">
-						<Plus className="size-4" />
+					<Button onPress={() => setShowRegisterDialog(true)} className="gap-2">
+						<Plus aria-hidden="true" className="size-4" />
 						Register Member
 					</Button>
-					<Button variant="outline" asChild>
-						<Link href="/api/admin/export">Export CSV</Link>
-					</Button>
+					{/* A file download, so a plain link rather than client-side routing. */}
+					<Link variant="outline" href="/api/admin/export" download>
+						Export CSV
+					</Link>
 				</div>
 			</div>
 
 			{registrations.length === 0 ? (
 				<p className="text-muted-foreground">No registrations yet.</p>
 			) : (
-				<div className="rounded-lg border bg-card overflow-x-auto">
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>Date</TableHead>
-								<TableHead>Role</TableHead>
-								<TableHead>Slot</TableHead>
-								<TableHead>Volunteer</TableHead>
-								<TableHead>Email</TableHead>
-								<TableHead>Member ID</TableHead>
-								<TableHead />
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{registrations.map((reg) => (
-								<TableRow key={reg.registrationId}>
-									<TableCell>{formatDate(reg.date)}</TableCell>
-									<TableCell>{reg.roleName}</TableCell>
-									<TableCell className="whitespace-nowrap">
-										{formatSlotTime(reg.startTime)} – {formatSlotTime(reg.endTime)}
-									</TableCell>
-									<TableCell>{reg.volunteerName}</TableCell>
-									<TableCell className="text-sm text-muted-foreground">{reg.volunteerEmail}</TableCell>
-									<TableCell className="font-mono text-sm">{reg.memberId}</TableCell>
-									<TableCell>
-										<Button
-											variant="outline"
-											size="sm"
-											onClick={() => setDeleteTarget(reg)}
-											disabled={deletingId === reg.registrationId}
-										>
-											{deletingId === reg.registrationId ? "..." : "Delete"}
-										</Button>
-									</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-					</Table>
-				</div>
+				<Table aria-label="Registrations" wrapperClassName="bg-card">
+					<TableHeader>
+						<Column>Date</Column>
+						<Column>Role</Column>
+						<Column>Slot</Column>
+						<Column isRowHeader>Volunteer</Column>
+						<Column>Email</Column>
+						<Column>Member ID</Column>
+						<Column>
+							<span className="sr-only">Actions</span>
+						</Column>
+					</TableHeader>
+					<TableBody>
+						{registrations.map((reg) => (
+							<Row key={reg.registrationId} id={reg.registrationId}>
+								<Cell className="whitespace-nowrap">{formatDate(reg.date)}</Cell>
+								<Cell>{reg.roleName}</Cell>
+								<Cell className="whitespace-nowrap">
+									{formatSlotTime(reg.startTime)} – {formatSlotTime(reg.endTime)}
+								</Cell>
+								<Cell>{reg.volunteerName}</Cell>
+								<Cell className="text-muted-foreground">{reg.volunteerEmail}</Cell>
+								<Cell className="font-mono">{reg.memberId}</Cell>
+								<Cell>
+									<Button
+										variant="quiet"
+										className="size-10 p-0"
+										aria-label={`Delete ${reg.volunteerName}'s registration`}
+										onPress={() => setDeleteTarget(reg)}
+									>
+										<Trash2 aria-hidden="true" className="size-4" />
+									</Button>
+								</Cell>
+							</Row>
+						))}
+					</TableBody>
+				</Table>
 			)}
-			<AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>Delete Registration</AlertDialogTitle>
-						<AlertDialogDescription>
-							This will remove {deleteTarget?.volunteerName}&apos;s registration for the {deleteTarget ? formatSlotTime(deleteTarget.startTime) + " – " + formatSlotTime(deleteTarget.endTime) : ""} {deleteTarget?.roleName} slot on {deleteTarget ? formatDate(deleteTarget.date) : ""}. The volunteer will need to re-register if they want this slot back.
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction
-							className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-							onClick={() => deleteTarget && handleDelete(deleteTarget)}
-						>
-							Delete Registration
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
+			<AlertDialog
+				isOpen={!!deleteTarget}
+				onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
+				title="Delete Registration"
+				actionLabel="Delete Registration"
+				variant="destructive"
+				onAction={() => deleteTarget && handleDelete(deleteTarget)}
+			>
+				This will remove {deleteTarget?.volunteerName}&apos;s registration for the {deleteTarget ? formatSlotTime(deleteTarget.startTime) + " – " + formatSlotTime(deleteTarget.endTime) : ""} {deleteTarget?.roleName} slot on {deleteTarget ? formatDate(deleteTarget.date) : ""}. The volunteer will need to re-register if they want this slot back.
 			</AlertDialog>
 			<AdminRegisterDialog
-				open={showRegisterDialog}
+				isOpen={showRegisterDialog}
 				onOpenChange={setShowRegisterDialog}
 				roles={roles}
 			/>

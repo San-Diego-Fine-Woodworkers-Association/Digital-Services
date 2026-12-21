@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Skeleton } from "@sdfwa/ui/components/skeleton";
+import { Skeleton } from "@sdwa/components";
 import { getActiveFair, getRolesWithSlots } from "@/lib/actions/fair";
 import { getAllRegistrations } from "@/lib/queries/admin";
 import { RegistrationsClient } from "./registrations-client";
@@ -13,7 +13,7 @@ async function RegistrationsContent() {
 	if (!fair) {
 		return (
 			<div>
-				<h1 className="text-2xl font-bold mb-4">Registrations</h1>
+				<h1 className="text-3xl mb-4">Registrations</h1>
 				<p className="text-muted-foreground">No fair configured.</p>
 			</div>
 		);

@@ -2,30 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
-import { Button, buttonVariants } from "@sdfwa/ui/components/button";
-import { Card, CardContent } from "@sdfwa/ui/components/card";
-import {
-	Dialog,
-	DialogContent,
-	DialogHeader,
-	DialogTitle,
-	DialogFooter,
-} from "@sdfwa/ui/components/dialog";
-import {
-	AlertDialog,
-	AlertDialogContent,
-	AlertDialogHeader,
-	AlertDialogTitle,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogCancel,
-	AlertDialogAction,
-} from "@sdfwa/ui/components/alert-dialog";
-import { Field, FieldGroup, FieldLabel } from "@sdfwa/ui/components/field";
-import { Input } from "@sdfwa/ui/components/input";
-import { toast } from "@sdfwa/ui/components/sonner";
+import { AlertDialog, Button, Card, CardContent, Link, toast } from "@sdwa/components";
+import { DialogFooter, DialogShell } from "@/components/ui/dialog-shell";
+import { TextInput } from "@/components/ui/text-input";
 import { createRoleForFair, deleteRole } from "@/lib/actions/admin";
 
 interface RoleWithSlots {
@@ -46,7 +26,6 @@ export function RolesListClient({ fairId, roles }: RolesListClientProps) {
 	const [name, setName] = useState("");
 	const [numberOfVolunteers, setNumberOfVolunteers] = useState(4);
 	const [loading, setLoading] = useState(false);
-	const [deletingId, setDeletingId] = useState<string | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<RoleWithSlots | null>(null);
 
 	async function handleCreate(e: React.FormEvent) {
@@ -65,10 +44,7 @@ export function RolesListClient({ fairId, roles }: RolesListClientProps) {
 	}
 
 	async function handleDelete(roleId: string) {
-		setDeleteTarget(null);
-		setDeletingId(roleId);
 		await deleteRole(roleId);
-		setDeletingId(null);
 		toast.success("Role deleted.");
 		router.refresh();
 	}
@@ -76,60 +52,39 @@ export function RolesListClient({ fairId, roles }: RolesListClientProps) {
 	return (
 		<div>
 			<div className="flex items-center justify-between mb-6">
-				<h1 className="text-2xl font-bold">Roles</h1>
-				<Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-					<Button onClick={() => setDialogOpen(true)}>
-						<Plus className="size-4" />
-						Create Role
-					</Button>
-					<DialogContent>
-						<DialogHeader>
-							<DialogTitle>Create Role</DialogTitle>
-						</DialogHeader>
-						<form onSubmit={handleCreate}>
-							<FieldGroup>
-								<Field>
-									<FieldLabel htmlFor="roleName">Role Name</FieldLabel>
-									<Input
-										id="roleName"
-										value={name}
-										onChange={(e) => setName(e.target.value)}
-										placeholder="Floor Walkers"
-										required
-										autoFocus
-									/>
-								</Field>
-								<Field>
-									<FieldLabel htmlFor="volunteers">
-										Default Volunteers Per Slot
-									</FieldLabel>
-									<Input
-										id="volunteers"
-										type="number"
-										min={1}
-										value={numberOfVolunteers}
-										onChange={(e) =>
-											setNumberOfVolunteers(Number(e.target.value))
-										}
-										required
-									/>
-								</Field>
-							</FieldGroup>
-							<DialogFooter className="mt-4">
-								<Button
-									type="button"
-									variant="outline"
-									onClick={() => setDialogOpen(false)}
-								>
-									Cancel
-								</Button>
-								<Button type="submit" disabled={loading}>
-									{loading ? "Creating..." : "Create Role"}
-								</Button>
-							</DialogFooter>
-						</form>
-					</DialogContent>
-				</Dialog>
+				<h1 className="text-3xl">Roles</h1>
+				<Button onPress={() => setDialogOpen(true)} className="gap-2">
+					<Plus aria-hidden="true" className="size-4" />
+					Create Role
+				</Button>
+				<DialogShell isOpen={dialogOpen} onOpenChange={setDialogOpen} title="Create Role">
+					<form onSubmit={handleCreate} className="flex flex-col gap-4">
+						<TextInput
+							label="Role Name"
+							value={name}
+							onChange={setName}
+							placeholder="Floor Walkers"
+							isRequired
+							autoFocus
+						/>
+						<TextInput
+							label="Default Volunteers Per Slot"
+							type="number"
+							min={1}
+							value={String(numberOfVolunteers)}
+							onChange={(v) => setNumberOfVolunteers(Number(v))}
+							isRequired
+						/>
+						<DialogFooter className="mt-2">
+							<Button variant="outline" onPress={() => setDialogOpen(false)}>
+								Cancel
+							</Button>
+							<Button type="submit" isDisabled={loading}>
+								{loading ? "Creating..." : "Create Role"}
+							</Button>
+						</DialogFooter>
+					</form>
+				</DialogShell>
 			</div>
 
 			{roles.length === 0 ? (
@@ -146,7 +101,7 @@ export function RolesListClient({ fairId, roles }: RolesListClientProps) {
 								<CardContent className="p-4 flex items-center justify-between gap-4">
 									<Link
 										href={`/fair-registration/admin/roles/${role.id}`}
-										className="flex-1"
+										className="flex-1 no-underline"
 									>
 										<span className="font-medium">{role.name}</span>
 										<span className="text-muted-foreground ml-3 text-sm">
@@ -157,12 +112,11 @@ export function RolesListClient({ fairId, roles }: RolesListClientProps) {
 									</Link>
 									<Button
 										variant="outline"
-										size="sm"
-										onClick={() => setDeleteTarget(role)}
-										disabled={deletingId === role.id}
+										className="gap-1.5"
+										onPress={() => setDeleteTarget(role)}
 									>
-										<Trash2 className="size-3.5" />
-										{deletingId === role.id ? "Deleting..." : "Delete"}
+										<Trash2 aria-hidden="true" className="size-4" />
+										Delete
 									</Button>
 								</CardContent>
 							</Card>
@@ -170,24 +124,15 @@ export function RolesListClient({ fairId, roles }: RolesListClientProps) {
 					})}
 				</div>
 			)}
-			<AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>Delete Role</AlertDialogTitle>
-						<AlertDialogDescription>
-							This will permanently delete the &ldquo;{deleteTarget?.name}&rdquo; role along with all of its slots and any volunteer registrations. This action cannot be undone.
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction
-							className={buttonVariants({ variant: "destructive" })}
-							onClick={() => deleteTarget && handleDelete(deleteTarget.id)}
-						>
-							Delete Role
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
+			<AlertDialog
+				isOpen={!!deleteTarget}
+				onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
+				title="Delete Role"
+				actionLabel="Delete Role"
+				variant="destructive"
+				onAction={() => deleteTarget && handleDelete(deleteTarget.id)}
+			>
+				This will permanently delete the &ldquo;{deleteTarget?.name}&rdquo; role along with all of its slots and any volunteer registrations. This action cannot be undone.
 			</AlertDialog>
 		</div>
 	);

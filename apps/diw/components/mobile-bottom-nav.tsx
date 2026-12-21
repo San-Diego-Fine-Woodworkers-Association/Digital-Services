@@ -1,14 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type LucideProps, CalendarPlus, BookMarked, User, ShieldCheck } from "lucide-react";
-import { cn } from "@sdfwa/ui/lib/utils";
+import { BookMarked, CalendarPlus, ShieldCheck, User } from "lucide-react";
+import { BottomNav, BottomNavLink } from "@sdwa/components";
 
 type NavItem = {
 	href: string;
 	label: string;
-	icon: React.ComponentType<LucideProps>;
+	icon: typeof CalendarPlus;
 	exact?: boolean;
 };
 
@@ -26,25 +25,17 @@ export function MobileBottomNav({ isAdmin }: { isAdmin?: boolean }) {
 		: BASE_NAV;
 
 	return (
-		<nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border sm:hidden">
-			<div className="flex h-16">
-				{items.map(({ href, label, icon: Icon, exact }) => {
-					const isActive = exact ? pathname === href : pathname.startsWith(href);
-					return (
-						<Link
-							key={href}
-							href={href}
-							className={cn(
-								"flex flex-1 flex-col items-center justify-center gap-1 px-1 transition-colors",
-								isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
-							)}
-						>
-							<Icon className="size-5" strokeWidth={isActive ? 2 : 1.5} />
-							<span className="text-[10px] font-medium">{label}</span>
-						</Link>
-					);
-				})}
-			</div>
-		</nav>
+		<BottomNav>
+			{items.map(({ href, label, icon, exact }) => (
+				<BottomNavLink
+					key={href}
+					href={href}
+					icon={icon}
+					isActive={exact ? pathname === href : pathname.startsWith(href)}
+				>
+					{label}
+				</BottomNavLink>
+			))}
+		</BottomNav>
 	);
 }

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Metadata } from "next";
 import { connection } from "next/server";
-import { Skeleton } from "@sdfwa/ui/components/skeleton";
+import { Skeleton } from "@sdwa/components";
 import { getActiveFair } from "@/lib/actions/fair";
 import { FairSettingsClient } from "./fair-settings-client";
 

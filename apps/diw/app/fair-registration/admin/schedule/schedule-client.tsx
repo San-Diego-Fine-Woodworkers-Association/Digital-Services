@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Button } from "@sdfwa/ui/components/button";
+import { Button } from "@sdwa/components";
 import { formatFairDate, formatSlotTime } from "@/lib/fair-time";
 
 interface RegistrationRow {
@@ -81,19 +81,19 @@ export function ScheduleClient({
 	return (
 		<div>
 			<div className="flex items-center justify-between mb-6 print:hidden">
-				<h1 className="text-2xl font-bold">Schedule</h1>
-				<Button onClick={() => window.print()}>Print</Button>
+				<h1 className="text-3xl">Schedule</h1>
+				<Button onPress={() => window.print()}>Print</Button>
 			</div>
 
 			<div className="print:block">
-				<h2 className="text-xl font-bold mb-4 hidden print:block">{fairName} — Volunteer Schedule</h2>
+				<h2 className="mb-4 hidden text-2xl print:block">{fairName} — Volunteer Schedule</h2>
 
 				{grouped.length === 0 ? (
 					<p className="text-muted-foreground">No registrations to display.</p>
 				) : (
 					grouped.map((day) => (
 						<div key={day.date} className="mb-8 break-inside-avoid">
-							<h3 className="text-lg font-semibold border-b pb-2 mb-3">
+							<h3 className="mb-3 border-b pb-2 text-xl">
 								{formatDate(day.date)}
 							</h3>
 							{day.roles.map((role) => (

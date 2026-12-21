@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import { Skeleton } from "@sdfwa/ui/components/skeleton";
+import { Skeleton } from "@sdwa/components";
 import { getRoleById } from "@/lib/queries/admin";
 import { getActiveFair } from "@/lib/actions/fair";
 import { RoleDetailClient } from "./role-detail-client";

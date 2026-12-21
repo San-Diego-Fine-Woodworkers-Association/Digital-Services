@@ -3,11 +3,8 @@
 import { useMemo, useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@sdfwa/ui/components/button";
-import { Calendar } from "@sdfwa/ui/components/calendar";
-import { cn } from "@sdfwa/ui/lib/utils";
-import { Popover, PopoverContent, PopoverTrigger } from "@sdfwa/ui/components/popover";
-import { toast } from "@sdfwa/ui/components/sonner";
+import { Button, Calendar, type DateValue, Dialog, DialogTrigger, parseDate, Popover, toast } from "@sdwa/components";
+import { cn } from "@/lib/cn";
 import { ConfirmDialog } from "@/components/registration/confirm-dialog";
 import { RegisterButton } from "@/components/register-button";
 import { useSwipe } from "@/hooks/use-swipe";
@@ -363,7 +360,7 @@ export function FairRegistrationClient({
 	}, [carouselIndex, allFairDates]);
 
 	const datesWithNoSlots = useMemo(() => {
-		const result: Date[] = [];
+		const result = new Set<string>();
 		const filteredRoles = selectedRoleId
 			? roles.filter((r) => r.id === selectedRoleId)
 			: roles;
@@ -384,7 +381,7 @@ export function FairRegistrationClient({
 		while (cur <= end) {
 			const dateStr = toDateString(cur);
 			if (!datesWithSlots.has(dateStr) || closedSet.has(dateStr)) {
-				result.push(new Date(cur));
+				result.add(dateStr);
 			}
 			cur.setDate(cur.getDate() + 1);
 		}
@@ -470,7 +467,7 @@ export function FairRegistrationClient({
 					isRegistered
 						? "border-primary bg-primary/5"
 						: spotsLeft === 1
-							? "border-yellow-300 bg-yellow-50/60"
+							? "border-redwood bg-redwood-tint/10"
 							: "bg-accent/50",
 				)}
 			>
@@ -480,7 +477,7 @@ export function FairRegistrationClient({
 						{formatSlotTime(slot.startTime)} – {formatSlotTime(slot.endTime)}
 					</div>
 					{!isRegistered && spotsLeft === 1 && (
-						<div className="text-xs text-yellow-600 font-medium mt-1">⚠ 1 spot left</div>
+						<div className="mt-1 font-medium text-redwood-shade text-xs">1 spot left</div>
 					)}
 					{isRegistered && (
 						<div className="text-xs text-primary font-medium mt-1">Registered</div>
@@ -507,10 +504,10 @@ export function FairRegistrationClient({
 		);
 	}
 
-	function handleCalendarSelect(date: Date | undefined) {
-		if (!date) return;
-		setWeekStart(getWeekStart(date));
-		const dateStr = toDateString(date);
+	function handleCalendarSelect(value: DateValue | null) {
+		if (!value) return;
+		const dateStr = value.toString();
+		setWeekStart(getWeekStart(new Date(dateStr + "T00:00:00")));
 		const idx = allFairDates.findIndex((d) => d.dateStr === dateStr);
 		if (idx >= 0) {
 			setAnimDirection(null);
@@ -541,7 +538,7 @@ export function FairRegistrationClient({
 						No open slots for this day.
 					</p>
 					{idx < allFairDates.length - 1 && (
-						<Button variant="outline" size="sm" onClick={() => {
+						<Button variant="outline" onPress={() => {
 							setAnimDirection(null);
 							setCarouselIndex(idx + 1);
 						}}>
@@ -569,16 +566,17 @@ export function FairRegistrationClient({
 	// ── render ────────────────────────────────────────────────────────────────
 	return (
 		<div className="flex flex-col w-full max-w-300 mx-auto">
-			<h1 className="px-4 py-2.5 text-3xl font-semibold">Volunteer at the Fair!</h1>
+			<h1 className="px-4 pt-4 pb-1 text-4xl">Volunteer at the Fair!</h1>
 			<div className="px-4 text-lg py-1.5 text-muted-foreground">
 				Filter shifts using the buttons below
 			</div>
 			{/* Role filter */}
 			<div className="px-4 py-2.5 flex gap-2 flex-wrap items-center border-b">
 				<Button
-					variant={selectedRoleId === null ? "default" : "outline"}
-					size="xl"
-					onClick={() => setSelectedRoleId(null)}
+					variant={selectedRoleId === null ? "primary" : "outline"}
+					size="large"
+					aria-pressed={selectedRoleId === null}
+					onPress={() => setSelectedRoleId(null)}
 				>
 					All Shifts
 					<span className="ml-1.5 text-xs opacity-60">({totalOpenSlots})</span>
@@ -586,9 +584,10 @@ export function FairRegistrationClient({
 				{roles.map((role) => (
 					<Button
 						key={role.id}
-						variant={selectedRoleId === role.id ? "default" : "outline"}
-						size="xl"
-						onClick={() =>
+						variant={selectedRoleId === role.id ? "primary" : "outline"}
+						size="large"
+						aria-pressed={selectedRoleId === role.id}
+						onPress={() =>
 							setSelectedRoleId((prev) => (prev === role.id ? null : role.id))
 						}
 					>
@@ -601,56 +600,54 @@ export function FairRegistrationClient({
 			</div>
 
 			{/* Sticky week selector + day strip */}
-			<div className="sticky top-0 b z-20 bg-background border-b">
+			<div className="sticky top-16 z-20 border-b bg-background">
 				{/* Week navigation */}
 				<div className="px-3 py-2 flex items-center gap-2">
 					<Button
-						variant="ghost"
-						size="icon"
-						className="size-8 shrink-0"
-						onClick={prevWeek}
-						disabled={!canGoPrev}
+						variant="quiet"
+						className="size-10 shrink-0 p-0"
+						onPress={prevWeek}
+						isDisabled={!canGoPrev}
 						aria-label="Previous week"
 					>
-						<ChevronLeft className="size-4" />
+						<ChevronLeft aria-hidden="true" className="size-5" />
 					</Button>
-					<span className="text-sm font-medium flex-1 text-center">
+					<span className="flex-1 text-center font-medium text-sm">
 						{weekRangeLabel}
 					</span>
 					<Button
-						variant="ghost"
-						size="icon"
-						className="size-8 shrink-0"
-						onClick={nextWeek}
-						disabled={!canGoNext}
+						variant="quiet"
+						className="size-10 shrink-0 p-0"
+						onPress={nextWeek}
+						isDisabled={!canGoNext}
 						aria-label="Next week"
 					>
-						<ChevronRight className="size-4" />
+						<ChevronRight aria-hidden="true" className="size-5" />
 					</Button>
-					<Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-						<PopoverTrigger asChild>
-							<Button
-								variant="ghost"
-								size="icon"
-								className="size-8 shrink-0"
-								aria-label="Open date picker"
-							>
-								<CalendarIcon className="size-4" />
-							</Button>
-						</PopoverTrigger>
-						<PopoverContent className="w-auto p-0" align="end">
-							<Calendar
-								mode="single"
-								startMonth={fairStart}
-								endMonth={fairEnd}
-								hidden={{ before: fairStart, after: fairEnd }}
-								showOutsideDays={true}
-								disabled={datesWithNoSlots}
-								defaultMonth={weekStart}
-								onSelect={handleCalendarSelect}
-							/>
-						</PopoverContent>
-					</Popover>
+					<DialogTrigger isOpen={calendarOpen} onOpenChange={setCalendarOpen}>
+						<Button
+							variant="quiet"
+							className="size-10 shrink-0 p-0"
+							aria-label="Jump to a date"
+						>
+							<CalendarIcon aria-hidden="true" className="size-5" />
+						</Button>
+						<Popover placement="bottom end">
+							<Dialog aria-label="Jump to a date" className="outline-none">
+								<Calendar
+									aria-label="Jump to a date"
+									autoFocus
+									minValue={parseDate(fairStartDate)}
+									maxValue={parseDate(fairEndDate)}
+									isDateUnavailable={(d) => datesWithNoSlots.has(d.toString())}
+									defaultFocusedValue={parseDate(
+										toDateString(weekStart < fairStart ? fairStart : weekStart),
+									)}
+									onChange={handleCalendarSelect}
+								/>
+							</Dialog>
+						</Popover>
+					</DialogTrigger>
 				</div>
 
 				{/* Mobile: day-of-week strip */}
@@ -685,7 +682,7 @@ export function FairRegistrationClient({
 									className={cn(
 										"text-[10px] leading-none mt-0.5",
 										slots.length > 0 && !isClosed
-											? "text-green-600"
+											? "font-medium text-secondary"
 											: "text-muted-foreground",
 									)}
 								>

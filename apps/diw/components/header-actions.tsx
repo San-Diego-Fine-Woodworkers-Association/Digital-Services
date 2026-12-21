@@ -1,13 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { Button } from "@sdfwa/ui/components/button";
-import { AccountButton } from "@/components/account-button";
+import { AccountMenu, Link } from "@sdwa/components";
 import { useSession } from "@sdfwa/auth-client/client";
 import { useAppConfig } from "@/lib/app-config";
 
 type HeaderActionsProps = {
-	user: { name: string; email: string } | undefined;
+	user: { name: string; email: string; memberId: string | null } | undefined;
 };
 
 export function HeaderActions({ user: propsUser }: HeaderActionsProps) {
@@ -15,9 +13,10 @@ export function HeaderActions({ user: propsUser }: HeaderActionsProps) {
 	const { authBaseUrl, appBaseUrl } = useAppConfig();
 
 	const user =
-		session.status === "authenticated"
-			? { name: session.data.user.email, email: session.data.user.email }
-			: propsUser;
+		propsUser ??
+		(session.status === "authenticated"
+			? { name: session.data.user.email, email: session.data.user.email, memberId: null }
+			: undefined);
 
 	if (!user) {
 		const redirectAbs =
@@ -26,42 +25,29 @@ export function HeaderActions({ user: propsUser }: HeaderActionsProps) {
 				: `${appBaseUrl}/fair-registration`;
 		const signInHref = `${authBaseUrl}/login?redirect=${encodeURIComponent(redirectAbs)}`;
 		return (
-			<Button variant="outline" asChild>
-				<Link href={signInHref}>Sign In</Link>
-			</Button>
+			<Link variant="outline" href={signInHref}>
+				Sign In
+			</Link>
 		);
 	}
 
+	async function signOut() {
+		await fetch(`${authBaseUrl}/api/auth/sign-out`, {
+			method: "POST",
+			credentials: "include",
+			headers: { "Content-Type": "application/json" },
+			body: "{}",
+		});
+		// Hard navigation so useSession remounts and re-fetches
+		// instead of holding onto its stale "authenticated" state.
+		window.location.assign("/fair-registration");
+	}
+
 	return (
-		<AccountButton
-			firstName={user.name?.split(" ")[0] || ""}
-			lastName={user.name?.split(" ").slice(1).join(" ") || ""}
-			dropdownGroups={[
-				{
-					items: [{ label: "Profile", href: "/fair-registration/profile" }],
-				},
-				{
-					items: [
-						{
-							label: "Sign Out",
-							onClick: async () => {
-								await fetch(
-									`${authBaseUrl}/api/auth/sign-out`,
-									{
-										method: "POST",
-										credentials: "include",
-										headers: { "Content-Type": "application/json" },
-										body: "{}",
-									},
-								);
-								// Hard navigation so useSession remounts and re-fetches
-								// instead of holding onto its stale "authenticated" state.
-								window.location.assign("/fair-registration");
-							},
-						},
-					],
-				},
-			]}
+		<AccountMenu
+			name={user.name}
+			detail={user.memberId ? `Member ${user.memberId}` : user.email}
+			onSignOut={signOut}
 		/>
 	);
 }
