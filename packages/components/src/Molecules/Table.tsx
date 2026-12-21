@@ -35,7 +35,10 @@ export function Table({ wrapperClassName, ...props }: TableProps) {
   return (
     <div
       className={twMerge(
-        "w-full overflow-x-auto rounded-md border border-border",
+        // relative: anchors absolutely positioned content (e.g. an sr-only
+        // header label) inside the scroll box. Without it that content
+        // escapes, widens the page and makes phones zoom out.
+        "relative w-full overflow-x-auto rounded-md border border-border",
         wrapperClassName,
       )}
     >

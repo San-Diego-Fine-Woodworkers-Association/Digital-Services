@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BookMarked, CalendarPlus, ShieldCheck, User } from "lucide-react";
-import horizontalLogo from "@sdwa/tokens/logos/wcosd-horizontal-on-light.svg";
-import shortLogo from "@sdwa/tokens/logos/wcosd-short-on-light.png";
-import { Link } from "react-aria-components";
+import mark from "@sdwa/tokens/logos/wcosd-mark-on-light.svg";
 import { NavLink } from "../Atoms/NavLink.js";
 import { Button } from "../Atoms/Button.js";
 import { AppShell, BottomNav, BottomNavLink } from "./AppShell.js";
@@ -15,22 +13,18 @@ const meta: Meta<typeof AppShell> = {
 export default meta;
 type Story = StoryObj<typeof AppShell>;
 
-const logo = (
-  <Link href="#" aria-label="Design in Wood home" className="rounded-md outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-ring">
-    {/* The full horizontal logo doesn't fit beside the actions on a phone. */}
-    <img src={shortLogo} alt="" className="h-9 w-auto sm:hidden" />
-    <img src={horizontalLogo} alt="" className="hidden h-9 w-auto sm:block" />
-  </Link>
-);
+const logo = <img src={mark} alt="" className="h-9 w-auto" />;
 
 /**
- * diw's frame: header nav on desktop, a tab bar on phones and tablets.
- * Narrow the viewport to see the switch.
+ * diw's frame. Phones: mark, "DiW" centered, Sign out. Tablets: the full
+ * name beside the mark. Desktop: header nav; below that, a tab bar.
  */
 export const DesignInWood: Story = {
   render: () => (
     <AppShell
       logo={logo}
+      title="Design in Wood"
+      shortTitle="DiW"
       navigation={
         <>
           <NavLink href="#slots">Volunteer slots</NavLink>

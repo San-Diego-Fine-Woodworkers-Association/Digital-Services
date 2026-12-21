@@ -78,7 +78,7 @@ export function Calendar<
         <RACButton slot="previous" className={navButton} aria-label="Previous month">
           <ChevronLeft aria-hidden="true" className="size-4" />
         </RACButton>
-        <Heading className="flex-1 text-center font-medium text-sm" />
+        <Heading className="flex-1 text-center font-medium font-sans text-sm" />
         <RACButton slot="next" className={navButton} aria-label="Next month">
           <ChevronRight aria-hidden="true" className="size-4" />
         </RACButton>

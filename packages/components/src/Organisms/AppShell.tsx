@@ -7,16 +7,22 @@ import { twMerge } from "tailwind-merge";
 import { composeTailwindRenderProps } from "../utils/composeTailwindRenderProps.js";
 
 export interface AppShellProps {
-  /** Left of the header. Usually a link home wrapping the org logo. */
+  /** The org mark (logo without words). Shown at the left. */
   logo: ReactNode;
-  /** Header nav links (NavLink). With a `bottomNav`, shown from the `lg` breakpoint up. */
+  /** The app's name, e.g. "Design in Wood". Beside the logo from `sm` up. */
+  title: string;
+  /** Short name, e.g. "DiW". Centered in the header on phones. Defaults to `title`. */
+  shortTitle?: string;
+  /** Where the logo and name link to. Default "/". */
+  homeHref?: string;
+  /** Header nav links (NavLink). With a `bottomNav`, shown from `lg` up. */
   navigation?: ReactNode;
-  /** Right of the header: sign in, account menu, etc. */
+  /** Always at the right of the header: sign in/out, account menu, etc. */
   actions?: ReactNode;
   /**
    * Bottom tab bar for phones and tablets (BottomNav). Shown below `lg`,
-   * where the header nav is hidden. Leave it out and the header nav shows on phones
-   * too, wrapping if it must.
+   * where the header nav is hidden. Leave it out and the header nav shows
+   * at every size (on a second row on phones).
    */
   bottomNav?: ReactNode;
   /** Accessible name for the header nav. Default "Main". */
@@ -26,14 +32,20 @@ export interface AppShellProps {
 }
 
 /**
- * The page frame for an app: a sticky header (logo, nav, actions), the
- * page content in `<main>`, and an optional phone tab bar. Put it inside
- * AppLayout, which sets the theme. The page itself scrolls (not an inner
- * box), so mobile browsers can collapse their toolbars and pull-to-refresh
- * works. Replaces @sdfwa/ui's layouts/app-layout.
+ * The page frame for an app: a sticky header, the page content in
+ * `<main>`, and an optional tab bar. Put it inside AppLayout, which sets
+ * the theme.
+ *
+ * Header: logo at the left, actions at the right. On phones the short
+ * name sits in the center; from `sm` up the full name sits beside the
+ * logo. The page itself scrolls (not an inner box), so mobile browsers
+ * can collapse their toolbars. Replaces @sdfwa/ui's layouts/app-layout.
  */
 export function AppShell({
   logo,
+  title,
+  shortTitle = title,
+  homeHref = "/",
   navigation,
   actions,
   bottomNav,
@@ -44,23 +56,42 @@ export function AppShell({
   return (
     <div className={twMerge("flex min-h-dvh flex-col", className)}>
       <header className="sticky top-0 z-40 border-border border-b bg-background">
-        <div className="flex h-16 items-center gap-4 px-4 sm:px-6 md:px-8">
-          <div className="flex min-w-0 items-center">{logo}</div>
+        <div className="grid min-h-16 grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-2.5 sm:flex sm:gap-4 sm:px-6 md:px-8">
+          <RACLink
+            href={homeHref}
+            aria-label={title}
+            className="flex min-w-0 items-center gap-3 justify-self-start rounded-md outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-ring"
+          >
+            <span className="flex shrink-0 items-center">{logo}</span>
+            <span
+              aria-hidden="true"
+              className="hidden truncate font-serif text-2xl text-foreground leading-none sm:block"
+            >
+              {title}
+            </span>
+          </RACLink>
+          <span
+            aria-hidden="true"
+            className="font-serif text-2xl text-foreground leading-none sm:hidden"
+          >
+            {shortTitle}
+          </span>
           {navigation && (
             <nav
               aria-label={navigationLabel}
               className={twMerge(
-                "flex flex-1 items-center justify-center gap-1",
-                bottomNav && "hidden lg:flex",
+                "items-center justify-center gap-1 sm:flex sm:flex-1",
+                bottomNav
+                  ? "hidden sm:hidden lg:flex"
+                  : "col-span-3 row-start-2 flex flex-wrap",
               )}
             >
               {navigation}
             </nav>
           )}
-          {!navigation && <div className="flex-1" />}
-          {actions && (
-            <div className="flex shrink-0 items-center gap-2">{actions}</div>
-          )}
+          <div className="flex items-center justify-end gap-2 justify-self-end sm:ml-auto">
+            {actions}
+          </div>
         </div>
       </header>
       <main

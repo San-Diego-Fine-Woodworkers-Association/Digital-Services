@@ -53,7 +53,7 @@ export const Registrations: Story = {
           <TableBody items={sorted} renderEmptyState={() => <p className="p-6 text-center text-muted-foreground">No registrations yet.</p>}>
             {(reg) => (
               <Row id={reg.id}>
-                <Cell>{reg.date}</Cell>
+                <Cell className="whitespace-nowrap">{reg.date}</Cell>
                 <Cell>{reg.role}</Cell>
                 <Cell className="whitespace-nowrap">{reg.slot}</Cell>
                 <Cell>{reg.name}</Cell>
