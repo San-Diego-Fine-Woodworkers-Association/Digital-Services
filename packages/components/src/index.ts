@@ -43,6 +43,10 @@ export {
   type BreadcrumbsProps,
 } from "./Molecules/Breadcrumbs.js";
 export {
+  AccountMenu,
+  type AccountMenuProps,
+} from "./Molecules/AccountMenu.js";
+export {
   Calendar,
   type CalendarProps,
 } from "./Molecules/Calendar.js";

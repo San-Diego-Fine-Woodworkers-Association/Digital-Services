@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BookMarked, CalendarPlus, ShieldCheck, User } from "lucide-react";
+import { BookMarked, CalendarPlus, LogOut, ShieldCheck, User } from "lucide-react";
+import { TooltipTrigger, Tooltip } from "../Atoms/Tooltip.js";
+import { AccountMenu } from "../Molecules/AccountMenu.js";
+import { MenuItem } from "../Molecules/Menu.js";
+import type { ReactNode } from "react";
 import mark from "@sdwa/tokens/logos/wcosd-mark-on-light.svg";
 import { NavLink } from "../Atoms/NavLink.js";
 import { Button } from "../Atoms/Button.js";
@@ -15,16 +19,12 @@ type Story = StoryObj<typeof AppShell>;
 
 const logo = <img src={mark} alt="" className="h-9 w-auto" />;
 
-/**
- * diw's frame. Phones: mark, "DiW" centered, Sign out. Tablets: the full
- * name beside the mark. Desktop: header nav; below that, a tab bar.
- */
-export const DesignInWood: Story = {
-  render: () => (
+/** diw's frame: mark and name at the left, header nav on desktop, a tab bar on phones and tablets. */
+function Frame({ actions }: { actions: ReactNode }) {
+  return (
     <AppShell
       logo={logo}
       title="Design in Wood"
-      shortTitle="DiW"
       navigation={
         <>
           <NavLink href="#slots">Volunteer slots</NavLink>
@@ -33,7 +33,7 @@ export const DesignInWood: Story = {
           <NavLink href="#admin">Admin</NavLink>
         </>
       }
-      actions={<Button variant="secondary">Sign out</Button>}
+      actions={actions}
       bottomNav={
         <BottomNav>
           <BottomNavLink href="#slots" icon={CalendarPlus}>Sign up</BottomNavLink>
@@ -53,5 +53,38 @@ export const DesignInWood: Story = {
         ))}
       </div>
     </AppShell>
+  );
+}
+
+/**
+ * Account menu: the person button opens who's signed in, quick links and
+ * Sign out.
+ */
+export const DesignInWood: Story = {
+  render: () => (
+    <Frame
+      actions={
+        <AccountMenu name="Jane Doe" detail="Member 10421" onSignOut={() => {}}>
+          <MenuItem href="#profile" icon={<User aria-hidden="true" />}>Profile</MenuItem>
+          <MenuItem href="#mine" icon={<BookMarked aria-hidden="true" />}>My registrations</MenuItem>
+        </AccountMenu>
+      }
+    />
+  ),
+};
+
+/** The alternative: a single sign-out icon button, labelled by a tooltip. */
+export const SignOutIcon: Story = {
+  render: () => (
+    <Frame
+      actions={
+        <TooltipTrigger>
+          <Button variant="quiet" aria-label="Sign out" className="size-11 p-0">
+            <LogOut aria-hidden="true" className="size-5" />
+          </Button>
+          <Tooltip>Sign out</Tooltip>
+        </TooltipTrigger>
+      }
+    />
   ),
 };
