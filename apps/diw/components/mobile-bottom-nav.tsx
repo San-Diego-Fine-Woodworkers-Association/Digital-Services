@@ -1,32 +1,21 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { BookMarked, CalendarPlus, ShieldCheck, User } from "lucide-react";
+import { BookMarked, CalendarPlus, ClipboardList, User } from "lucide-react";
 import { BottomNav, BottomNavLink } from "@sdwa/components";
 
-type NavItem = {
-	href: string;
-	label: string;
-	icon: typeof CalendarPlus;
-	exact?: boolean;
-};
-
-const BASE_NAV: NavItem[] = [
+const NAV = [
 	{ href: "/fair-registration", label: "Sign Up", icon: CalendarPlus, exact: true },
 	{ href: "/fair-registration/my-registrations", label: "My Slots", icon: BookMarked },
 	{ href: "/fair-registration/profile", label: "Profile", icon: User },
+	{ href: "/fair-registration/manage", label: "Manage", icon: ClipboardList },
 ];
 
-export function MobileBottomNav({ isAdmin }: { isAdmin?: boolean }) {
+export function MobileBottomNav() {
 	const pathname = usePathname();
-
-	const items: NavItem[] = isAdmin
-		? [...BASE_NAV, { href: "/fair-registration/admin", label: "Admin", icon: ShieldCheck }]
-		: BASE_NAV;
-
 	return (
 		<BottomNav>
-			{items.map(({ href, label, icon, exact }) => (
+			{NAV.map(({ href, label, icon, exact }) => (
 				<BottomNavLink
 					key={href}
 					href={href}

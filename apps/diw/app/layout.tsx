@@ -8,7 +8,7 @@ import { Providers } from "@/components/providers";
 import { HeaderActions } from "@/components/header-actions";
 import { HeaderNav } from "@/components/header-nav";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
-import { getSession, getUser, isAdmin as sessionIsAdmin } from "@/lib/auth/session";
+import { actingMemberId, getSession, getUser } from "@/lib/auth/session";
 
 export const metadata = {
   title: "Design in Wood · WCoSD",
@@ -25,13 +25,11 @@ function loadConfig() {
 async function Shell({ children }: { children: React.ReactNode }) {
   const session = await getSession();
   const currentUser = session ? await getUser() : null;
-  const isAdmin = sessionIsAdmin(session);
-  const groups = session?.user.groups ?? [];
   const headerUser = session
     ? {
         name: currentUser?.name ?? session.user.email,
         email: session.user.email,
-        memberId: session.user.memberId ?? null,
+        memberId: actingMemberId(session),
       }
     : undefined;
 
@@ -40,9 +38,9 @@ async function Shell({ children }: { children: React.ReactNode }) {
       logo={<Image src={mark} alt="" priority className="h-9 w-auto" />}
       title="Design in Wood"
       homeHref="/fair-registration"
-      navigation={<HeaderNav groups={groups} />}
+      navigation={<HeaderNav />}
       actions={<HeaderActions user={headerUser} />}
-      bottomNav={<MobileBottomNav isAdmin={isAdmin} />}
+      bottomNav={<MobileBottomNav />}
     >
       {children}
     </AppShell>

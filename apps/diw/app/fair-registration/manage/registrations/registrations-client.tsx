@@ -78,7 +78,7 @@ export function RegistrationsClient({
 						Register Member
 					</Button>
 					{/* A file download, so a plain link rather than client-side routing. */}
-					<Link variant="outline" href="/api/admin/export" download>
+					<Link variant="outline" href="/api/manage/export" download>
 						Export CSV
 					</Link>
 				</div>

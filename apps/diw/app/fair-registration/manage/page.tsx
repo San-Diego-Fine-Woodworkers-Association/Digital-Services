@@ -7,29 +7,29 @@ import { getActiveFair, getRolesWithSlots } from "@/lib/actions/fair";
 import { formatFairDate } from "@/lib/fair-time";
 import { AdminLayoutClient } from "./admin-layout-client";
 
-const adminNavItems = [
+const manageSections = [
 	{
 		label: "Fair Settings",
 		description: "Configure fair name and dates",
-		href: "/fair-registration/admin/settings",
+		href: "/fair-registration/manage/settings",
 		icon: Settings,
 	},
 	{
 		label: "Roles",
 		description: "Manage roles and generate time slots",
-		href: "/fair-registration/admin/roles",
+		href: "/fair-registration/manage/roles",
 		icon: Users,
 	},
 	{
 		label: "Registrations",
 		description: "View and manage volunteer sign-ups",
-		href: "/fair-registration/admin/registrations",
+		href: "/fair-registration/manage/registrations",
 		icon: ClipboardList,
 	},
 	{
 		label: "Schedule",
 		description: "Day-by-day schedule print view",
-		href: "/fair-registration/admin/schedule",
+		href: "/fair-registration/manage/schedule",
 		icon: CalendarDays,
 	},
 ];
@@ -88,19 +88,19 @@ function DashboardStatsFallback() {
 	);
 }
 
-export default function AdminDashboard() {
+export default function ManageDashboard() {
 	return (
 		<AdminLayoutClient>
 			<div>
-				<h1 className="text-3xl mb-6">Admin Dashboard</h1>
+				<h1 className="text-3xl mb-6">Manage the fair</h1>
 
 				<Suspense fallback={<DashboardStatsFallback />}>
 					<DashboardStats />
 				</Suspense>
 
-				<h2 className="mb-3 text-xl">Manage</h2>
+				<h2 className="mb-3 text-xl">Sections</h2>
 				<div className="grid gap-3 sm:grid-cols-2">
-					{adminNavItems.map((item) => (
+					{manageSections.map((item) => (
 						<Link
 							key={item.href}
 							href={item.href}
