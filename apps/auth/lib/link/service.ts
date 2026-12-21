@@ -1,12 +1,14 @@
 /**
  * Staff ↔ member linking: database operations. All writes to
- * `staff_member_link` and its `user.linked_member_id` mirror go through
- * `createLink` / `removeLink`, which keep the two in one transaction.
+ * `staff_member_link` and its `user.linked_member_id` / `linked_membership`
+ * mirrors go through `createLink` / `removeLink`, which keep them in one
+ * transaction (and `refreshLinkedMembership`, which only updates the
+ * membership mirror).
  *
  * Never writes `proclass_users` (ETL-owned).
  */
 
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 
 import {
   db,
@@ -14,16 +16,18 @@ import {
   proclassUsersTable,
   staffMemberLinkTable,
   staffTable,
+  trustedDevicesTable,
   user as userTable,
 } from "@/lib/db";
-import { generateToken, hashToken } from "@/lib/auth/magic-link";
+import { generateToken, hashToken, TRUSTED_DEVICE_TTL_MS } from "@/lib/auth/magic-link";
 
 import {
   LINK_TOKEN_TTL_MS,
   LINKED_BY_SELF,
-  MAX_MEMBERS_PER_EMAIL,
-  checkLinkToken,
+  checkMemberLinkToken,
+  checkStaffLinkToken,
   decideLink,
+  normalizeEmail,
   type LinkMethod,
   type LinkResult,
 } from "./rules";
@@ -56,46 +60,25 @@ export async function findActiveMemberById(
   return row ?? null;
 }
 
-/** Exact, case-insensitive email match. Several members can share an email. */
-export async function findActiveMembersByEmail(
+/**
+ * The active member with this Member ID AND this email (case-insensitive),
+ * or null. Same check as member sign-in's email + Member ID.
+ */
+export async function findActiveMemberByEmailAndId(
   email: string,
-): Promise<MemberRow[]> {
-  return db
+  memberId: string,
+): Promise<MemberRow | null> {
+  const [row] = await db
     .select()
     .from(proclassUsersTable)
     .where(
       and(
-        sql`lower(${proclassUsersTable.email}) = ${email.trim().toLowerCase()}`,
+        eq(proclassUsersTable.memberId, memberId),
         eq(proclassUsersTable.active, true),
+        sql`lower(${proclassUsersTable.email}) = ${normalizeEmail(email)}`,
       ),
-    )
-    .orderBy(proclassUsersTable.memberId)
-    .limit(MAX_MEMBERS_PER_EMAIL);
-}
-
-/**
- * Store a single-use `member_link` token bound to `staffUserId` for
- * `memberId`. Returns the raw token (only ever placed in the email).
- */
-export async function issueLinkToken(input: {
-  staffUserId: string;
-  memberId: string;
-  deviceId: string;
-  now?: Date;
-}): Promise<{ token: string; expiresAt: Date }> {
-  const now = input.now ?? new Date();
-  const token = generateToken();
-  const expiresAt = new Date(now.getTime() + LINK_TOKEN_TTL_MS);
-  await db.insert(magicLinkTokensTable).values({
-    purpose: "member_link",
-    userId: input.staffUserId,
-    linkMemberId: input.memberId,
-    deviceId: input.deviceId,
-    tokenHash: hashToken(token),
-    pollTokenHash: null,
-    expiresAt,
-  });
-  return { token, expiresAt };
+    );
+  return row ?? null;
 }
 
 export type CreateLinkOutcome = Extract<
@@ -148,9 +131,16 @@ export async function createLink(input: {
       return after === "create" ? "member_taken" : after;
     }
 
+    const [member] = await tx
+      .select({ membership: proclassUsersTable.membership, active: proclassUsersTable.active })
+      .from(proclassUsersTable)
+      .where(eq(proclassUsersTable.memberId, memberId));
     await tx
       .update(userTable)
-      .set({ linkedMemberId: memberId })
+      .set({
+        linkedMemberId: memberId,
+        linkedMembership: member?.active ? (member.membership ?? null) : null,
+      })
       .where(eq(userTable.id, staffUserId));
     return "linked";
   });
@@ -165,27 +155,113 @@ export async function removeLink(staffUserId: string): Promise<boolean> {
       .returning({ authUserId: staffMemberLinkTable.authUserId });
     await tx
       .update(userTable)
-      .set({ linkedMemberId: null })
+      .set({ linkedMemberId: null, linkedMembership: null })
       .where(eq(userTable.id, staffUserId));
     return deleted.length > 0;
   });
 }
 
-export type RedeemOutcome = LinkResult;
+/**
+ * Whether this browser is one the member has verified, by the same rule as
+ * member sign-in: a trusted_devices row for the member's own login, issued
+ * within TRUSTED_DEVICE_TTL_MS. False if they've never signed in as a member.
+ */
+export async function isDeviceTrustedForMember(
+  memberId: string,
+  deviceId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const [row] = await db
+    .select({ userId: trustedDevicesTable.userId })
+    .from(trustedDevicesTable)
+    .innerJoin(userTable, eq(userTable.id, trustedDevicesTable.userId))
+    .where(
+      and(
+        eq(userTable.memberId, memberId),
+        eq(userTable.accountOrigin, "proclass"),
+        eq(trustedDevicesTable.deviceId, deviceId),
+        gt(trustedDevicesTable.issuedAt, new Date(now.getTime() - TRUSTED_DEVICE_TTL_MS)),
+      ),
+    );
+  return !!row;
+}
+
+export type MemberCredentialsOutcome =
+  | { kind: "result"; result: LinkResult }
+  | { kind: "confirm_by_email"; member: MemberRow };
 
 /**
- * Redeem a `member_link` token for the signed-in staff user `sessionUserId`.
- *
- * Order matters: the token is checked (purpose, consumed, expiry, binding to
- * this staff user) BEFORE it is consumed, consumption is an atomic
- * compare-and-set (single use under concurrent clicks), and only then is the
- * member's state revealed (inactive / taken).
+ * Staff → member: a signed-in staff user enters a member record's email +
+ * Member ID. Links at once on a browser that member has verified; otherwise
+ * the caller emails a confirmation (`issueMemberLinkToken`). Callers
+ * rate-limit first.
  */
-export async function redeemLinkToken(input: {
+export async function linkByMemberCredentials(input: {
+  staffUserId: string;
+  email: string;
+  memberId: string;
+  deviceId: string;
+}): Promise<MemberCredentialsOutcome> {
+  const member = await findActiveMemberByEmailAndId(input.email, input.memberId);
+  if (!member) return { kind: "result", result: "no_match" };
+
+  // Already linked either way? Say so before sending anything.
+  const decision = decideLink({
+    staffUserId: input.staffUserId,
+    memberId: member.memberId,
+    staffLink: await getLinkForStaff(input.staffUserId),
+    memberLink: await getLinkForMember(member.memberId),
+  });
+  if (decision !== "create") return { kind: "result", result: decision };
+
+  if (!(await isDeviceTrustedForMember(member.memberId, input.deviceId))) {
+    return { kind: "confirm_by_email", member };
+  }
+  return {
+    kind: "result",
+    result: await createLink({
+      staffUserId: input.staffUserId,
+      memberId: member.memberId,
+      method: "member_id",
+      linkedBy: LINKED_BY_SELF,
+    }),
+  };
+}
+
+/** Staff → member on an unverified browser: the emailed, single-use token. */
+export async function issueMemberLinkToken(input: {
+  staffUserId: string;
+  memberId: string;
+  deviceId: string;
+  now?: Date;
+}): Promise<{ token: string; expiresAt: Date }> {
+  const now = input.now ?? new Date();
+  const token = generateToken();
+  const expiresAt = new Date(now.getTime() + LINK_TOKEN_TTL_MS);
+  await db.insert(magicLinkTokensTable).values({
+    purpose: "member_link",
+    userId: input.staffUserId,
+    linkMemberId: input.memberId,
+    deviceId: input.deviceId,
+    tokenHash: hashToken(token),
+    pollTokenHash: null,
+    expiresAt,
+  });
+  return { token, expiresAt };
+}
+
+/**
+ * Redeem an emailed `member_link` token for the staff user signed in now.
+ * Checks before consuming (wrong account or browser leaves it usable),
+ * consumes it once, re-checks the member is active, links, and trusts the
+ * browser it was requested from for the member's own login (if they have
+ * one), just as confirming a sign-in email would.
+ */
+export async function redeemMemberLinkToken(input: {
   token: string;
   sessionUserId: string;
   now?: Date;
-}): Promise<RedeemOutcome> {
+}): Promise<LinkResult | "wrong_account"> {
   const now = input.now ?? new Date();
   const [row] = await db
     .select()
@@ -197,7 +273,97 @@ export async function redeemLinkToken(input: {
       ),
     );
 
-  const check = checkLinkToken(row, input.sessionUserId, now);
+  const check = checkMemberLinkToken(row, input.sessionUserId, now);
+  if (check !== "ok") return check;
+
+  const consumed = await db
+    .update(magicLinkTokensTable)
+    .set({ consumedAt: now })
+    .where(
+      and(
+        eq(magicLinkTokensTable.id, row!.id),
+        isNull(magicLinkTokensTable.consumedAt),
+      ),
+    )
+    .returning({ id: magicLinkTokensTable.id });
+  if (consumed.length === 0) return "invalid";
+
+  const memberId = row!.linkMemberId!;
+  if (!(await findActiveMemberById(memberId))) return "member_inactive";
+
+  const result = await createLink({
+    staffUserId: input.sessionUserId,
+    memberId,
+    method: "member_id",
+    linkedBy: LINKED_BY_SELF,
+  });
+  if (result === "linked") {
+    const [memberUser] = await db
+      .select({ id: userTable.id })
+      .from(userTable)
+      .where(and(eq(userTable.memberId, memberId), eq(userTable.accountOrigin, "proclass")));
+    if (memberUser) {
+      await db
+        .insert(trustedDevicesTable)
+        .values({ userId: memberUser.id, deviceId: row!.deviceId, issuedAt: now, lastSeenAt: now })
+        .onConflictDoUpdate({
+          target: [trustedDevicesTable.userId, trustedDevicesTable.deviceId],
+          set: { issuedAt: now, lastSeenAt: now },
+        });
+    }
+  }
+  return result;
+}
+
+/**
+ * Member → staff, step 1: a signed-in member asks to link a staff account.
+ * Stores a single-use `staff_link` token for their member ID and returns the
+ * raw token, which the caller puts ONLY in an httpOnly cookie.
+ */
+export async function startStaffLink(input: {
+  memberUserId: string;
+  memberId: string;
+  deviceId: string;
+  now?: Date;
+}): Promise<{ token: string; expiresAt: Date }> {
+  const now = input.now ?? new Date();
+  const token = generateToken();
+  const expiresAt = new Date(now.getTime() + LINK_TOKEN_TTL_MS);
+  await db.insert(magicLinkTokensTable).values({
+    purpose: "staff_link",
+    userId: input.memberUserId,
+    linkMemberId: input.memberId,
+    deviceId: input.deviceId,
+    tokenHash: hashToken(token),
+    pollTokenHash: null,
+    expiresAt,
+  });
+  return { token, expiresAt };
+}
+
+/**
+ * Member → staff, step 2: back from Google, now signed in as `staffUserId`.
+ * Checks the token (purpose, consumed, expiry) BEFORE consuming it,
+ * consumes it with an atomic compare-and-set (single use under concurrent
+ * requests), then re-checks the member is active and links.
+ */
+export async function completeStaffLink(input: {
+  token: string;
+  staffUserId: string;
+  now?: Date;
+}): Promise<LinkResult> {
+  const now = input.now ?? new Date();
+  const [row] = await db
+    .select()
+    .from(magicLinkTokensTable)
+    .where(
+      and(
+        eq(magicLinkTokensTable.tokenHash, hashToken(input.token)),
+        eq(magicLinkTokensTable.purpose, "staff_link"),
+      ),
+    );
+
+  const check = checkStaffLinkToken(row, now);
   if (check !== "ok") return check;
 
   const consumed = await db
@@ -217,11 +383,32 @@ export async function redeemLinkToken(input: {
   if (!member) return "member_inactive";
 
   return createLink({
-    staffUserId: input.sessionUserId,
+    staffUserId: input.staffUserId,
     memberId,
-    method: "magic_link",
+    method: "staff_signin",
     linkedBy: LINKED_BY_SELF,
   });
+}
+
+/**
+ * Keep a linked staff user's `linked_membership` mirror in step with the
+ * member record (membership changes, lapses, soft-deletes). Returns the
+ * current value and whether it changed. Cheap: one indexed read, a write
+ * only on change.
+ */
+export async function refreshLinkedMembership(input: {
+  staffUserId: string;
+  linkedMemberId: string;
+  current: string | null;
+}): Promise<{ changed: boolean; membership: string | null }> {
+  const member = await findActiveMemberById(input.linkedMemberId);
+  const next = member?.membership ?? null;
+  if (next === input.current) return { changed: false, membership: next };
+  await db
+    .update(userTable)
+    .set({ linkedMembership: next })
+    .where(eq(userTable.id, input.staffUserId));
+  return { changed: true, membership: next };
 }
 
 export type LinkListing = {
@@ -328,4 +515,13 @@ export function memberDisplayName(
 ): string | null {
   const name = [first, last].filter(Boolean).join(" ").trim();
   return name || null;
+}
+
+/** A staff user's sign-in email (shown to the member they're linked to). */
+export async function getStaffEmail(userId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ email: userTable.email })
+    .from(userTable)
+    .where(eq(userTable.id, userId));
+  return row?.email ?? null;
 }

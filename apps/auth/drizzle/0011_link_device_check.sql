@@ -1,0 +1,3 @@
+ALTER TABLE "magic_link_tokens" DROP CONSTRAINT "magic_link_tokens_purpose_check";--> statement-breakpoint
+ALTER TABLE "magic_link_tokens" ADD CONSTRAINT "magic_link_tokens_purpose_check" CHECK (("magic_link_tokens"."purpose" = 'sign_in' AND "magic_link_tokens"."poll_token_hash" IS NOT NULL AND "magic_link_tokens"."link_member_id" IS NULL)
+        OR ("magic_link_tokens"."purpose" IN ('member_link', 'staff_link') AND "magic_link_tokens"."link_member_id" IS NOT NULL));

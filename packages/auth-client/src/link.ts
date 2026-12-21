@@ -3,11 +3,17 @@
  * Next.js middleware and client components.
  *
  * A staff (@sdfwa.org) login is a separate identity from that person's member
- * login. When an app needs to know which member a staff user is, the staff
- * user links once at auth's `/link` page; afterwards their session carries
- * `linkedMemberId`. It is never copied into `memberId` and grants no
- * `member` / tier claims.
+ * login. Linking them once at auth's `/link` page (from either side) makes
+ * the STAFF session carry both roles: `linkedMemberId`, plus the linked
+ * member's `member` / `tier:*` claims while that membership is active. It is
+ * never copied into `memberId`. A member login never gains staff claims or
+ * groups from a link: linking from a member session ends in the staff one.
+ *
+ * For gating features by role, prefer `accessFor` (./access).
  */
+
+/** The role a feature needs; auth's /link page tailors itself to it. */
+export type LinkNeed = "member" | "staff";
 
 import type { Session } from "./types";
 
@@ -22,7 +28,8 @@ export function getLinkedMemberId(
 
 /**
  * URL of auth's `/link` page. After linking (or if already linked) the user
- * gets a way back to `returnTo`.
+ * gets a way back to `returnTo`. Pass `need` for the role the feature needs,
+ * so the page explains itself.
  *
  * Use an ABSOLUTE `returnTo` on your own app (built from `APP_BASE_URL`); a
  * relative path would be resolved against the auth app. Auth only honors
@@ -30,10 +37,28 @@ export function getLinkedMemberId(
  */
 export function linkUrl(
   returnTo: string,
-  options: { authBaseUrl?: string } = {},
+  options: { authBaseUrl?: string; need?: LinkNeed } = {},
 ): string {
   const base = (options.authBaseUrl ?? DEFAULT_AUTH_BASE_URL).replace(/\/$/, "");
-  return `${base}/link?returnTo=${encodeURIComponent(returnTo)}`;
+  const qs = new URLSearchParams();
+  if (options.need) qs.set("need", options.need);
+  qs.set("returnTo", returnTo);
+  return `${base}/link?${qs.toString()}`;
+}
+
+/**
+ * URL of auth's login page, coming back to `returnTo` (absolute, as for
+ * `linkUrl`). With `need`, the page shows only that way in: `staff` is just
+ * "Continue with Google"; `member` is just the ProClass username + Member ID
+ * form. Without it, the page is the general sign-in.
+ */
+export function loginUrl(
+  returnTo: string,
+  options: { authBaseUrl?: string; need?: LinkNeed } = {},
+): string {
+  const base = (options.authBaseUrl ?? DEFAULT_AUTH_BASE_URL).replace(/\/$/, "");
+  const need = options.need ? `&need=${options.need}` : "";
+  return `${base}/login?redirect=${encodeURIComponent(returnTo)}${need}`;
 }
 
 /** Thrown by `requireLinkedMember` when no `redirect` function is supplied. */

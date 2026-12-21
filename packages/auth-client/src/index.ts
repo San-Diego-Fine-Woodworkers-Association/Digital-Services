@@ -24,4 +24,11 @@ export {
   normalizeCurrentUser,
   normalizeSessionUser,
 } from "./compat";
-export { getLinkedMemberId, linkUrl, LinkRequiredError } from "./link";
+export {
+  getLinkedMemberId,
+  linkUrl,
+  loginUrl,
+  LinkRequiredError,
+  type LinkNeed,
+} from "./link";
+export { accessFor, memberIdFor, type Access, type Role } from "./access";

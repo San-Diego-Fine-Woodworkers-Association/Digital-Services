@@ -116,7 +116,7 @@ export async function requireLinkedMember(
   if (!isStaff(s.user.claims)) throw new Error("Forbidden");
   const linked = getLinkedMemberId(s);
   if (linked) return linked;
-  const url = linkUrl(options.returnTo, { authBaseUrl: authBaseUrl() });
+  const url = linkUrl(options.returnTo, { authBaseUrl: authBaseUrl(), need: "member" });
   if (options.redirect) options.redirect(url);
   throw new LinkRequiredError(url);
 }

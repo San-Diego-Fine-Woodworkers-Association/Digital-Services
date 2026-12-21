@@ -11,9 +11,10 @@ import {
 
 /**
  * - `sign_in`: a member confirming a new browser (the original use).
- * - `member_link`: a signed-in staff user (@sdfwa.org) asked to link this
- *   member record to their staff account. Clicking only links; it never signs
- *   anyone in as the member.
+ * - `member_link`: a signed-in staff user (@sdfwa.org) entered this member's
+ *   email + Member ID to link it, on a browser the member hasn't verified.
+ *   Clicking only links (and trusts that browser for this member, as a
+ *   sign-in confirmation would); it never signs anyone in as the member.
  */
 export type MagicLinkPurpose = "sign_in" | "member_link";
 
@@ -56,10 +57,10 @@ export function MagicLinkEmail({
           {isLink ? (
             <Text>
               Someone signed in as <strong>{staffEmail ?? "a WCoSD staff account"}</strong>{" "}
-              asked to link this WCoSD member record to that staff account. If
-              that was you, open the link below in the browser where you&apos;re
-              signed in with that staff account. This link expires in 15
-              minutes and can only be used once.
+              asked to link this WCoSD member record to that staff account, from
+              a browser this membership hasn&apos;t been used on before. If that
+              was you, open the link below in that browser. This link expires in
+              15 minutes and can only be used once.
             </Text>
           ) : (
             <Text>

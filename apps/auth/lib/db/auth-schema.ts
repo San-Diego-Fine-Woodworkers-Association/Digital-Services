@@ -33,6 +33,12 @@ export const user = pgTable("user", {
   // in the same transaction as the link row. NOT a member login: never read
   // this as `memberId`.
   linkedMemberId: text("linked_member_id"),
+  // For a linked staff user: the linked member's ProClass membership while
+  // that member is active, else null. Lets session/JWT hooks give the staff
+  // session `member` + `tier:*` claims without a DB query (same RSC Flight
+  // constraint). Written by lib/link/service.ts; refreshed from
+  // proclass_users by enforceActiveOrRevoke.
+  linkedMembership: text("linked_membership"),
 });
 
 export const session = pgTable(

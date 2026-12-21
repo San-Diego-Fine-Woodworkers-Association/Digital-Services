@@ -16,11 +16,21 @@ export type StaffSession = {
   name: string;
   groups: string[];
   linkedMemberId: string | null;
+  /** Linked to an active member, so the session carries the `member` claim. */
+  isMember: boolean;
+};
+
+export type MemberSession = {
+  userId: string;
+  email: string;
+  memberId: string;
+  /** Holds an Active ProClass tier (the `member` claim). */
+  isMember: boolean;
 };
 
 export type SessionState =
   | { kind: "signed_out" }
-  | { kind: "member" }
+  | { kind: "member"; member: MemberSession }
   | { kind: "staff"; staff: StaffSession };
 
 /**
@@ -39,12 +49,24 @@ export async function getSessionState(
   if (!session?.user) return { kind: "signed_out" };
   const u = session.user as typeof session.user & {
     accountOrigin?: string | null;
+    memberId?: string | null;
   };
-  if (u.accountOrigin !== "google") return { kind: "member" };
   const s = session as typeof session & {
     groups?: string[];
+    claims?: string[];
     linkedMemberId?: string | null;
   };
+  if (u.accountOrigin !== "google") {
+    return {
+      kind: "member",
+      member: {
+        userId: u.id,
+        email: u.email,
+        memberId: u.memberId ?? "",
+        isMember: (s.claims ?? []).includes("member"),
+      },
+    };
+  }
   return {
     kind: "staff",
     staff: {
@@ -53,6 +75,7 @@ export async function getSessionState(
       name: u.name,
       groups: s.groups ?? [],
       linkedMemberId: s.linkedMemberId ?? null,
+      isMember: (s.claims ?? []).includes("member"),
     },
   };
 }

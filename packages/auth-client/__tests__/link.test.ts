@@ -92,7 +92,7 @@ describe("requireLinkedMember", () => {
     });
     await expect(
       requireLinkedMember("c=1", { returnTo: "https://app.sdfwa.org/sup", redirect }),
-    ).rejects.toThrow("REDIRECT http://auth.test/link?returnTo=https%3A%2F%2Fapp.sdfwa.org%2Fsup");
+    ).rejects.toThrow("REDIRECT http://auth.test/link?need=member&returnTo=https%3A%2F%2Fapp.sdfwa.org%2Fsup");
     expect(redirect).toHaveBeenCalledTimes(1);
   });
 
@@ -100,7 +100,7 @@ describe("requireLinkedMember", () => {
     sessionResponse(staffUser(null));
     const err = await requireLinkedMember("c=1", { returnTo: "https://app.sdfwa.org/" }).catch((e) => e);
     expect(err).toBeInstanceOf(LinkRequiredError);
-    expect((err as LinkRequiredError).url).toBe("http://auth.test/link?returnTo=https%3A%2F%2Fapp.sdfwa.org%2F");
+    expect((err as LinkRequiredError).url).toBe("http://auth.test/link?need=member&returnTo=https%3A%2F%2Fapp.sdfwa.org%2F");
   });
 
   test("older auth without linkedMemberId counts as unlinked", async () => {
