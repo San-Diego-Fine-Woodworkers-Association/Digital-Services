@@ -59,7 +59,7 @@ export function AppShell({
             className="flex min-w-0 items-center gap-2.5 rounded-md outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-ring sm:gap-3"
           >
             <span className="flex shrink-0 items-center">{logo}</span>
-            <span className="truncate font-serif text-[1.375rem] text-foreground leading-none sm:text-2xl">
+            <span className="truncate py-0.5 font-serif text-[1.375rem] text-foreground leading-tight sm:text-2xl">
               {title}
             </span>
           </RACLink>
