@@ -71,7 +71,12 @@ const preview: Preview = {
           context={dsContext}
           brand={brand === "wcosd" ? "wcosd" : undefined}
           className="bg-background text-foreground"
-          style={{ padding: "1rem", minHeight: "100vh" }}
+          // Full-bleed stories (layout: "fullscreen", e.g. AppShell) get no
+          // padding, so they show edge to edge as they will in an app.
+          style={{
+            padding: context.parameters.layout === "fullscreen" ? 0 : "1rem",
+            minHeight: "100vh",
+          }}
         >
           <Story />
         </ThemeProvider>
