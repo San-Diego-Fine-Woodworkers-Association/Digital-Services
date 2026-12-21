@@ -8,7 +8,7 @@
  * Never writes `proclass_users` (ETL-owned).
  */
 
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 
 import {
   db,
@@ -16,13 +16,15 @@ import {
   proclassUsersTable,
   staffMemberLinkTable,
   staffTable,
+  trustedDevicesTable,
   user as userTable,
 } from "@/lib/db";
-import { generateToken, hashToken } from "@/lib/auth/magic-link";
+import { generateToken, hashToken, TRUSTED_DEVICE_TTL_MS } from "@/lib/auth/magic-link";
 
 import {
   LINK_TOKEN_TTL_MS,
   LINKED_BY_SELF,
+  checkMemberLinkToken,
   checkStaffLinkToken,
   decideLink,
   normalizeEmail,
@@ -160,22 +162,157 @@ export async function removeLink(staffUserId: string): Promise<boolean> {
 }
 
 /**
- * Staff → member: a signed-in staff user proves a member record is theirs
- * with its email + Member ID. Callers rate-limit first.
+ * Whether this browser is one the member has verified, by the same rule as
+ * member sign-in: a trusted_devices row for the member's own login, issued
+ * within TRUSTED_DEVICE_TTL_MS. False if they've never signed in as a member.
+ */
+export async function isDeviceTrustedForMember(
+  memberId: string,
+  deviceId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const [row] = await db
+    .select({ userId: trustedDevicesTable.userId })
+    .from(trustedDevicesTable)
+    .innerJoin(userTable, eq(userTable.id, trustedDevicesTable.userId))
+    .where(
+      and(
+        eq(userTable.memberId, memberId),
+        eq(userTable.accountOrigin, "proclass"),
+        eq(trustedDevicesTable.deviceId, deviceId),
+        gt(trustedDevicesTable.issuedAt, new Date(now.getTime() - TRUSTED_DEVICE_TTL_MS)),
+      ),
+    );
+  return !!row;
+}
+
+export type MemberCredentialsOutcome =
+  | { kind: "result"; result: LinkResult }
+  | { kind: "confirm_by_email"; member: MemberRow };
+
+/**
+ * Staff → member: a signed-in staff user enters a member record's email +
+ * Member ID. Links at once on a browser that member has verified; otherwise
+ * the caller emails a confirmation (`issueMemberLinkToken`). Callers
+ * rate-limit first.
  */
 export async function linkByMemberCredentials(input: {
   staffUserId: string;
   email: string;
   memberId: string;
-}): Promise<LinkResult> {
+  deviceId: string;
+}): Promise<MemberCredentialsOutcome> {
   const member = await findActiveMemberByEmailAndId(input.email, input.memberId);
-  if (!member) return "no_match";
-  return createLink({
+  if (!member) return { kind: "result", result: "no_match" };
+
+  // Already linked either way? Say so before sending anything.
+  const decision = decideLink({
     staffUserId: input.staffUserId,
     memberId: member.memberId,
+    staffLink: await getLinkForStaff(input.staffUserId),
+    memberLink: await getLinkForMember(member.memberId),
+  });
+  if (decision !== "create") return { kind: "result", result: decision };
+
+  if (!(await isDeviceTrustedForMember(member.memberId, input.deviceId))) {
+    return { kind: "confirm_by_email", member };
+  }
+  return {
+    kind: "result",
+    result: await createLink({
+      staffUserId: input.staffUserId,
+      memberId: member.memberId,
+      method: "member_id",
+      linkedBy: LINKED_BY_SELF,
+    }),
+  };
+}
+
+/** Staff → member on an unverified browser: the emailed, single-use token. */
+export async function issueMemberLinkToken(input: {
+  staffUserId: string;
+  memberId: string;
+  deviceId: string;
+  now?: Date;
+}): Promise<{ token: string; expiresAt: Date }> {
+  const now = input.now ?? new Date();
+  const token = generateToken();
+  const expiresAt = new Date(now.getTime() + LINK_TOKEN_TTL_MS);
+  await db.insert(magicLinkTokensTable).values({
+    purpose: "member_link",
+    userId: input.staffUserId,
+    linkMemberId: input.memberId,
+    deviceId: input.deviceId,
+    tokenHash: hashToken(token),
+    pollTokenHash: null,
+    expiresAt,
+  });
+  return { token, expiresAt };
+}
+
+/**
+ * Redeem an emailed `member_link` token for the staff user signed in now.
+ * Checks before consuming (wrong account or browser leaves it usable),
+ * consumes it once, re-checks the member is active, links, and trusts the
+ * browser it was requested from for the member's own login (if they have
+ * one), just as confirming a sign-in email would.
+ */
+export async function redeemMemberLinkToken(input: {
+  token: string;
+  sessionUserId: string;
+  now?: Date;
+}): Promise<LinkResult | "wrong_account"> {
+  const now = input.now ?? new Date();
+  const [row] = await db
+    .select()
+    .from(magicLinkTokensTable)
+    .where(
+      and(
+        eq(magicLinkTokensTable.tokenHash, hashToken(input.token)),
+        eq(magicLinkTokensTable.purpose, "member_link"),
+      ),
+    );
+
+  const check = checkMemberLinkToken(row, input.sessionUserId, now);
+  if (check !== "ok") return check;
+
+  const consumed = await db
+    .update(magicLinkTokensTable)
+    .set({ consumedAt: now })
+    .where(
+      and(
+        eq(magicLinkTokensTable.id, row!.id),
+        isNull(magicLinkTokensTable.consumedAt),
+      ),
+    )
+    .returning({ id: magicLinkTokensTable.id });
+  if (consumed.length === 0) return "invalid";
+
+  const memberId = row!.linkMemberId!;
+  if (!(await findActiveMemberById(memberId))) return "member_inactive";
+
+  const result = await createLink({
+    staffUserId: input.sessionUserId,
+    memberId,
     method: "member_id",
     linkedBy: LINKED_BY_SELF,
   });
+  if (result === "linked") {
+    const [memberUser] = await db
+      .select({ id: userTable.id })
+      .from(userTable)
+      .where(and(eq(userTable.memberId, memberId), eq(userTable.accountOrigin, "proclass")));
+    if (memberUser) {
+      await db
+        .insert(trustedDevicesTable)
+        .values({ userId: memberUser.id, deviceId: row!.deviceId, issuedAt: now, lastSeenAt: now })
+        .onConflictDoUpdate({
+          target: [trustedDevicesTable.userId, trustedDevicesTable.deviceId],
+          set: { issuedAt: now, lastSeenAt: now },
+        });
+    }
+  }
+  return result;
 }
 
 /**

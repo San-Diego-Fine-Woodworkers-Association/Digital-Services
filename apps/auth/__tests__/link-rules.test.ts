@@ -3,6 +3,8 @@ import { describe, expect, test } from "bun:test";
 import {
   LINK_RESULTS,
   LINK_TOKEN_TTL_MS,
+  buildLinkConfirmUrl,
+  checkMemberLinkToken,
   checkStaffLinkToken,
   decideLink,
   exposedLinkedMemberId,
@@ -84,6 +86,27 @@ describe("exposedLinkedMemberId", () => {
     expect(exposedLinkedMemberId("google", null)).toBeNull();
     expect(exposedLinkedMemberId("proclass", "537906")).toBeNull();
     expect(exposedLinkedMemberId(null, "537906")).toBeNull();
+  });
+});
+
+describe("checkMemberLinkToken — bound to the asking staff user", () => {
+  const m = (over: Partial<LinkTokenRow & { userId: string }> = {}) => ({ ...row({ purpose: "member_link" }), userId: "staff-1", ...over });
+  test("ok for the staff user who asked", () => {
+    expect(checkMemberLinkToken(m(), "staff-1", NOW)).toBe("ok");
+  });
+  test("another account can't redeem it (and it isn't consumed)", () => {
+    expect(checkMemberLinkToken(m(), "staff-2", NOW)).toBe("wrong_account");
+  });
+  test("expiry, single use and purpose", () => {
+    expect(checkMemberLinkToken(m({ expiresAt: NOW }), "staff-1", NOW)).toBe("expired");
+    expect(checkMemberLinkToken(m({ consumedAt: NOW }), "staff-1", NOW)).toBe("invalid");
+    expect(checkMemberLinkToken(m({ purpose: "staff_link" }), "staff-1", NOW)).toBe("invalid");
+    expect(checkMemberLinkToken(null, "staff-1", NOW)).toBe("invalid");
+  });
+  test("confirm URL", () => {
+    expect(buildLinkConfirmUrl("https://auth.sdfwa.org/", "tok", "https://diw.sdfwa.org/x")).toBe(
+      "https://auth.sdfwa.org/link/confirm?token=tok&returnTo=https%3A%2F%2Fdiw.sdfwa.org%2Fx",
+    );
   });
 });
 

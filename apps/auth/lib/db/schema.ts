@@ -76,6 +76,10 @@ export const trustedDevicesTable = pgTable(
  *
  * - `sign_in` — first-login-per-device confirmation for a member. `userId` is
  *   the member's auth user; confirming signs that device in.
+ * - `member_link` — a signed-in staff user linking a member record from a
+ *   browser that member hasn't verified. `userId` is the STAFF user (only
+ *   they can redeem it), `linkMemberId` the member, no poll token. Emailed to
+ *   the member's address; /link/confirm redeems it.
  * - `staff_link` — a signed-in member starting "link my staff account".
  *   `userId` is the MEMBER's auth user, `linkMemberId` their member ID, and
  *   there is no poll token. The raw token lives only in an httpOnly cookie on
@@ -107,7 +111,7 @@ export const magicLinkTokensTable = pgTable(
     check(
       "magic_link_tokens_purpose_check",
       sql`(${table.purpose} = 'sign_in' AND ${table.pollTokenHash} IS NOT NULL AND ${table.linkMemberId} IS NULL)
-        OR (${table.purpose} = 'staff_link' AND ${table.linkMemberId} IS NOT NULL)`,
+        OR (${table.purpose} IN ('member_link', 'staff_link') AND ${table.linkMemberId} IS NOT NULL)`,
     ),
   ],
 );

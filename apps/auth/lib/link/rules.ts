@@ -6,7 +6,12 @@
  * A link can be made from either side, and each proves both identities in
  * the same browser:
  * - Signed in as STAFF, missing the member role: enter the email and Member
- *   ID on your member record (checked like member sign-in).
+ *   ID on your member record, checked like member sign-in, including its
+ *   new-device step. On a browser that member has verified (a trusted
+ *   device), it links at once. Otherwise a single-use `member_link` token is
+ *   emailed to the member's address; opening it in this browser, still
+ *   signed in as the same staff user, links (and trusts the browser for the
+ *   member, as a sign-in confirmation would).
  * - Signed in as a MEMBER, missing the staff role: sign in with your
  *   @sdfwa.org Google account. A single-use `staff_link` token, held only in
  *   an httpOnly cookie in that browser, carries the member over the Google
@@ -16,8 +21,10 @@
  * Invariants:
  * - One staff login ↔ one member, both ways (also enforced by the
  *   `staff_member_link` PK + UNIQUE constraints).
- * - A `staff_link` token is single-use, expires after LINK_TOKEN_TTL_MS, and
- *   is only redeemable by /link/complete (never by member sign-in).
+ * - `member_link` and `staff_link` tokens are single-use, expire after
+ *   LINK_TOKEN_TTL_MS, and are only redeemable by /link/confirm and
+ *   /link/complete respectively (never by member sign-in). A `member_link`
+ *   token only works for the staff user who asked for it.
  */
 
 import { MAGIC_LINK_TTL_MS } from "@/lib/auth/magic-link";
@@ -53,7 +60,37 @@ export type LinkTokenRow = {
   consumedAt: Date | null;
 };
 
-export type TokenCheck = "ok" | "invalid" | "expired";
+export type TokenCheck = "ok" | "invalid" | "expired" | "wrong_account";
+
+/**
+ * Whether an emailed `member_link` token may be redeemed by the staff user
+ * now signed in. Called BEFORE it is consumed, so the wrong browser or an
+ * email link scanner can't burn it.
+ */
+export function checkMemberLinkToken(
+  row: (LinkTokenRow & { userId: string }) | null | undefined,
+  sessionUserId: string,
+  now: Date = new Date(),
+): TokenCheck {
+  if (!row || row.purpose !== "member_link" || !row.linkMemberId) {
+    return "invalid";
+  }
+  if (row.consumedAt) return "invalid";
+  if (now.getTime() >= row.expiresAt.getTime()) return "expired";
+  if (row.userId !== sessionUserId) return "wrong_account";
+  return "ok";
+}
+
+/** The emailed confirmation URL (absolute; `baseUrl` is auth's origin). */
+export function buildLinkConfirmUrl(
+  baseUrl: string,
+  token: string,
+  returnTo: string | null,
+): string {
+  const qs = new URLSearchParams({ token });
+  if (returnTo) qs.set("returnTo", returnTo);
+  return `${baseUrl.replace(/\/$/, "")}/link/confirm?${qs.toString()}`;
+}
 
 /**
  * Whether a looked-up `staff_link` token may be redeemed. Called BEFORE it is
@@ -127,9 +164,13 @@ export const LINK_RESULTS = {
   rate_limited: { tone: "error", text: "Too many tries. Try again in an hour." },
   expired: {
     tone: "error",
-    text: "That took too long. Start again and finish the Google sign-in within 15 minutes.",
+    text: "That link or sign-in took longer than 15 minutes. Start again.",
   },
   invalid: { tone: "error", text: "Something went wrong linking your accounts. Start again." },
+  wrong_account: {
+    tone: "error",
+    text: "Open the confirmation link in the browser where you asked to link, signed in with the same staff account.",
+  },
   google_failed: {
     tone: "error",
     text: "Google sign-in didn't finish. Use your @sdfwa.org account.",
