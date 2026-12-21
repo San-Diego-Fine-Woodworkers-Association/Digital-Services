@@ -1,10 +1,13 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { after } from "next/server";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { getOrCreateDeviceId } from "@/lib/auth/device-id";
+import { maskEmail } from "@/lib/auth/mask-email";
 import { checkLimit } from "@/lib/auth/rate-limit";
+import { sendMagicLink } from "@/lib/email/resend";
 import { getSessionState } from "@/lib/auth/staff-session";
 import { log } from "@/lib/observability";
 import {
@@ -12,13 +15,19 @@ import {
   LINK_RATE_PER_STAFF,
   LINK_TOKEN_TTL_MS,
   STAFF_LINK_COOKIE,
+  buildLinkConfirmUrl,
   linkPagePath,
   normalizeEmail,
   normalizeMemberId,
   parseLinkNeed,
   type LinkResult,
 } from "@/lib/link/rules";
-import { getLinkForMember, linkByMemberCredentials, startStaffLink } from "@/lib/link/service";
+import {
+  getLinkForMember,
+  issueMemberLinkToken,
+  linkByMemberCredentials,
+  startStaffLink,
+} from "@/lib/link/service";
 import { validateRedirect } from "@/lib/safe-redirect";
 
 /*
@@ -28,13 +37,23 @@ import { validateRedirect } from "@/lib/safe-redirect";
  */
 
 export type LinkMemberState = {
-  result: LinkResult | "missing_fields" | "signed_out" | "not_staff" | null;
+  result:
+    | LinkResult
+    | "email_sent"
+    | "missing_fields"
+    | "signed_out"
+    | "not_staff"
+    | null;
+  /** Masked member email, for "email_sent". */
+  sentTo?: string;
 };
 
 /**
  * Staff → member. Signed in with a staff (Google) account, the person enters
- * the email and Member ID on their member record. On success, straight back
- * to returnTo (or /link with the result, if there's nowhere to return to).
+ * the email and Member ID on their member record. On a browser that member
+ * has verified, it links and goes straight back to returnTo (or /link with
+ * the result). On any other browser, it emails the member's address a
+ * confirmation link, like member sign-in's new-device step.
  */
 export async function linkMemberAction(
   _prev: LinkMemberState,
@@ -60,11 +79,47 @@ export async function linkMemberAction(
   );
   if (!staffLimit.ok || !memberLimit.ok) return { result: "rate_limited" };
 
-  const result = await linkByMemberCredentials({
+  const deviceId = await getOrCreateDeviceId();
+  const returnTo = validateRedirect(formData.get("returnTo")?.toString());
+  const outcome = await linkByMemberCredentials({
     staffUserId: state.staff.userId,
     email,
     memberId,
+    deviceId,
   });
+
+  if (outcome.kind === "confirm_by_email") {
+    const { member } = outcome;
+    const { token } = await issueMemberLinkToken({
+      staffUserId: state.staff.userId,
+      memberId: member.memberId,
+      deviceId,
+    });
+    const h = await headers();
+    const baseUrl =
+      process.env.BETTER_AUTH_URL ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
+    const staffEmail = state.staff.email;
+    after(async () => {
+      try {
+        await sendMagicLink({
+          to: member.email!,
+          url: buildLinkConfirmUrl(baseUrl, token, returnTo),
+          firstName: member.firstName ?? null,
+          purpose: "member_link",
+          staffEmail,
+        });
+      } catch (err) {
+        log("error", "member_link_email_failed", {
+          staffUserId: state.staff.userId,
+          err: err instanceof Error ? err.message : String(err),
+        });
+      }
+    });
+    log("info", "member_link_email_sent", { staffUserId: state.staff.userId });
+    return { result: "email_sent", sentTo: maskEmail(member.email ?? "") };
+  }
+
+  const { result } = outcome;
   log(result === "linked" ? "info" : "warn", "member_link_by_member_id", {
     staffUserId: state.staff.userId,
     result,
@@ -72,7 +127,6 @@ export async function linkMemberAction(
   if (result !== "linked" && result !== "already_linked") return { result };
 
   // Linked: straight back to what they were doing, if anything.
-  const returnTo = validateRedirect(formData.get("returnTo")?.toString());
   redirect(returnTo ?? linkPagePath({ result }));
 }
 

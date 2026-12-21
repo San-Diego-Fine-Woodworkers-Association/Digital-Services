@@ -78,6 +78,13 @@
       "when": 1797837356597,
       "tag": "0010_two_way_link",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797864883797,
+      "tag": "0011_link_device_check",
+      "breakpoints": true
     }
   ]
 }

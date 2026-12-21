@@ -20,6 +20,19 @@ export function LinkMemberForm({ returnTo }: { returnTo: string | null }) {
   const [state, formAction, pending] = useActionState(linkMemberAction, {
     result: null,
   } satisfies LinkMemberState);
+  if (state.result === "email_sent") {
+    return (
+      <div className="flex w-full flex-col gap-3">
+        <Notification variant="info" title={`Check ${state.sentTo || "the member's email"}`}>
+          This browser hasn&apos;t been used with that membership before, so we
+          emailed a confirmation link to the address on the member record. Open
+          it in this browser, still signed in with your staff account. It
+          expires in 15 minutes.
+        </Notification>
+      </div>
+    );
+  }
+
   const message =
     state.result === null
       ? null

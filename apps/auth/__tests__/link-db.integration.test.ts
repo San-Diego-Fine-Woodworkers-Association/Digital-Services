@@ -119,19 +119,63 @@ describe.skipIf(!url)("staff ↔ member linking (Postgres)", async () => {
   });
 
   describe("staff → member: email + Member ID", () => {
+    const trust = async (deviceId: string, daysAgo = 1) => {
+      await db.insert(dbm.trustedDevicesTable).values({
+        userId: "u-m1",
+        deviceId,
+        issuedAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000),
+      });
+    };
+    const creds = (over: Partial<{ staffUserId: string; email: string; memberId: string; deviceId: string }> = {}) =>
+      svc.linkByMemberCredentials({ staffUserId: "s1", email: "m1@example.com", memberId: "m1", deviceId: "dev-trusted", ...over });
+
     test("both must match one active member; email is case-insensitive", async () => {
-      expect(await svc.linkByMemberCredentials({ staffUserId: "s1", email: "m2@example.com", memberId: "m1" })).toBe("no_match");
-      expect(await svc.linkByMemberCredentials({ staffUserId: "s1", email: "gone@example.com", memberId: "gone" })).toBe("no_match");
-      expect(await svc.linkByMemberCredentials({ staffUserId: "s1", email: "M1@Example.com", memberId: "m1" })).toBe("linked");
+      await trust("dev-trusted");
+      expect(await creds({ email: "m2@example.com" })).toEqual({ kind: "result", result: "no_match" });
+      expect(await creds({ email: "gone@example.com", memberId: "gone" })).toEqual({ kind: "result", result: "no_match" });
+      expect(await creds({ email: "M1@Example.com" })).toEqual({ kind: "result", result: "linked" });
       expect(await mirror("s1")).toBe("m1");
       const [row] = await db.select().from(staffMemberLinkTable);
       expect(row!.method).toBe("member_id");
     });
 
-    test("respects one-to-one", async () => {
-      await svc.linkByMemberCredentials({ staffUserId: "s1", email: "m1@example.com", memberId: "m1" });
-      expect(await svc.linkByMemberCredentials({ staffUserId: "s2", email: "m1@example.com", memberId: "m1" })).toBe("member_taken");
-      expect(await svc.linkByMemberCredentials({ staffUserId: "s1", email: "m2@example.com", memberId: "m2" })).toBe("staff_already_linked");
+    test("a browser the member hasn't verified (or verified too long ago) needs the email", async () => {
+      const out = await creds({ deviceId: "dev-new" });
+      expect(out.kind).toBe("confirm_by_email");
+      await trust("dev-old", 91);
+      expect((await creds({ deviceId: "dev-old" })).kind).toBe("confirm_by_email");
+      expect(await mirror("s1")).toBeNull();
+    });
+
+    test("already-linked cases are reported before any email", async () => {
+      await trust("dev-trusted");
+      await creds();
+      expect(await creds({ staffUserId: "s2", deviceId: "dev-new" })).toEqual({ kind: "result", result: "member_taken" });
+      expect(await creds({ deviceId: "dev-new" })).toEqual({ kind: "result", result: "already_linked" });
+    });
+
+    test("emailed token: only the asking staff user, once; links and trusts that browser", async () => {
+      const { token } = await svc.issueMemberLinkToken({ staffUserId: "s1", memberId: "m1", deviceId: "dev-new" });
+      expect(await svc.redeemMemberLinkToken({ token, sessionUserId: "s2" })).toBe("wrong_account");
+      expect(await svc.redeemMemberLinkToken({ token, sessionUserId: "s1" })).toBe("linked");
+      expect(await svc.redeemMemberLinkToken({ token, sessionUserId: "s1" })).toBe("invalid");
+      expect(await mirror("s1")).toBe("m1");
+      expect(await svc.isDeviceTrustedForMember("m1", "dev-new")).toBe(true);
+    });
+
+    test("emailed token expires, and a lapsed member can't be linked", async () => {
+      const old = await svc.issueMemberLinkToken({ staffUserId: "s1", memberId: "m1", deviceId: "d", now: new Date(Date.now() - 16 * 60 * 1000) });
+      expect(await svc.redeemMemberLinkToken({ token: old.token, sessionUserId: "s1" })).toBe("expired");
+      const { token } = await svc.issueMemberLinkToken({ staffUserId: "s1", memberId: "m1", deviceId: "d" });
+      await db.update(proclassUsersTable).set({ active: false }).where(eq(proclassUsersTable.memberId, "m1"));
+      expect(await svc.redeemMemberLinkToken({ token, sessionUserId: "s1" })).toBe("member_inactive");
+    });
+
+    test("a member_link token can't be used as a staff_link token, or the reverse", async () => {
+      const m = await svc.issueMemberLinkToken({ staffUserId: "s1", memberId: "m1", deviceId: "d" });
+      expect(await svc.completeStaffLink({ token: m.token, staffUserId: "s1" })).toBe("invalid");
+      const st = await svc.startStaffLink({ memberUserId: "u-m1", memberId: "m1", deviceId: "d" });
+      expect(await svc.redeemMemberLinkToken({ token: st.token, sessionUserId: "s1" })).toBe("invalid");
     });
   });
 

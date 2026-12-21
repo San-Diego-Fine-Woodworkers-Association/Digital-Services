@@ -1,12 +1,20 @@
 import { render } from "@react-email/render";
 import { Resend } from "resend";
 
-import { MagicLinkEmail, magicLinkSubject } from "@/emails/magic-link";
+import {
+  MagicLinkEmail,
+  magicLinkSubject,
+  type MagicLinkPurpose,
+} from "@/emails/magic-link";
 
 type SendMagicLinkArgs = {
   to: string;
   url: string;
   firstName: string | null;
+  /** Defaults to `sign_in`. `member_link` is the staff→member linking email. */
+  purpose?: MagicLinkPurpose;
+  /** Requesting staff account, shown in `member_link` emails. */
+  staffEmail?: string | null;
 };
 
 /**
@@ -17,21 +25,23 @@ export async function sendMagicLink({
   to,
   url,
   firstName,
+  purpose = "sign_in",
+  staffEmail = null,
 }: SendMagicLinkArgs): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    console.log(`[magic-link] (no RESEND_API_KEY) for ${to}: ${url}`);
+    console.log(`[magic-link:${purpose}] (no RESEND_API_KEY) for ${to}: ${url}`);
     return;
   }
   const from = process.env.EMAIL_FROM ?? "no-reply@auth.sdfwa.org";
   const resend = new Resend(apiKey);
   const html = await render(
-    MagicLinkEmail({ url, firstName }),
+    MagicLinkEmail({ url, firstName, purpose, staffEmail }),
   );
   const result = await resend.emails.send({
     from,
     to,
-    subject: magicLinkSubject(),
+    subject: magicLinkSubject(purpose),
     html,
   });
   if (result.error) {
