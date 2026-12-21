@@ -15,6 +15,7 @@ import {
 
 import { authClient } from "@/lib/auth-client";
 import { BrandLogo } from "@/components/brand-logo";
+import type { LinkNeed } from "@/lib/link/rules";
 
 type Mode = "credentials" | "magic_link_pending";
 
@@ -23,7 +24,19 @@ const PROCLASS_LOGIN_URL = "https://reg130.imperisoft.com/sdfwa/Login/Registrati
 const POLL_INTERVAL_MS = 2_000;
 const POLL_TIMEOUT_MS = 10 * 60 * 1000;
 
-export function LoginForm({ redirectTo }: { redirectTo: string }) {
+/**
+ * `need` comes from an app that sent someone here for one role (`/login?need=`):
+ * `staff` shows only "Continue with Google"; `member` shows only the member
+ * form, without switching to Google for @sdfwa.org. Neither shows the ProClass
+ * card, since they came here to do something specific.
+ */
+export function LoginForm({
+  redirectTo,
+  need = null,
+}: {
+  redirectTo: string;
+  need?: LinkNeed | null;
+}) {
   const [identifier, setIdentifier] = useState("");
   const [memberId, setMemberId] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +48,10 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
   const [forceMember, setForceMember] = useState(false);
 
   const isStaff =
-    !forceMember && identifier.trim().toLowerCase().endsWith(STAFF_DOMAIN);
+    need === "staff" ||
+    (need === null &&
+      !forceMember &&
+      identifier.trim().toLowerCase().endsWith(STAFF_DOMAIN));
 
   async function handleMemberSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -110,8 +126,25 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
             <div className="flex w-full flex-col gap-4 sm:gap-5">
               <div className="flex flex-col items-center gap-2 text-center">
                 <BrandLogo className="mb-1 h-16 w-auto sm:mb-3 sm:h-20" />
-                <h1 className="text-4xl font-bold sm:mb-2">Sign in</h1>
+                <h1 className="text-4xl font-bold sm:mb-2">
+                  {need === "staff" ? "Staff sign in" : "Sign in"}
+                </h1>
+                {need === "staff" && (
+                  <p className="text-muted-foreground">
+                    That&apos;s for WCoSD staff. Use your {STAFF_DOMAIN} Google
+                    account.
+                  </p>
+                )}
+                {need === "member" && (
+                  <p className="text-muted-foreground">
+                    That needs a WCoSD membership. Use your ProClass username or
+                    email and your Member ID.
+                  </p>
+                )}
               </div>
+
+              {need === null && (
+              <>
 
               <div className="flex flex-col gap-3 rounded-md border bg-muted/40 p-4 text-sm">
                 <p className="font-medium">
@@ -135,6 +168,8 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                 </span>
                 <span className="h-px flex-1 bg-border" />
               </div>
+              </>
+              )}
 
               {error && (
                 <Notification
@@ -163,6 +198,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                 </Notification>
               )}
 
+              {need !== "staff" && (
               <FieldGroup
                 label="ProClass username or email"
                 name="identifier"
@@ -179,6 +215,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                   spellCheck: false,
                 }}
               />
+              )}
 
               {isStaff ? (
                 <>
@@ -192,10 +229,13 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                     >
                       {submitting ? "Redirecting…" : "Continue with Google"}
                     </Button>
-                    <p className="text-center text-muted-foreground text-xs">
-                      Staff: use your {STAFF_DOMAIN} Google account.
-                    </p>
+                    {need === null && (
+                      <p className="text-center text-muted-foreground text-xs">
+                        Staff: use your {STAFF_DOMAIN} Google account.
+                      </p>
+                    )}
                   </div>
+                  {need === null && (
                   <button
                     type="button"
                     className="text-muted-foreground text-xs underline-offset-4 hover:underline"
@@ -203,6 +243,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                   >
                     Use a Member ID instead
                   </button>
+                  )}
                 </>
               ) : (
                 <>

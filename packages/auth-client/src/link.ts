@@ -46,13 +46,19 @@ export function linkUrl(
   return `${base}/link?${qs.toString()}`;
 }
 
-/** URL of auth's login page, coming back to `returnTo` (absolute, as for `linkUrl`). */
+/**
+ * URL of auth's login page, coming back to `returnTo` (absolute, as for
+ * `linkUrl`). With `need`, the page shows only that way in: `staff` is just
+ * "Continue with Google"; `member` is just the ProClass username + Member ID
+ * form. Without it, the page is the general sign-in.
+ */
 export function loginUrl(
   returnTo: string,
-  options: { authBaseUrl?: string } = {},
+  options: { authBaseUrl?: string; need?: LinkNeed } = {},
 ): string {
   const base = (options.authBaseUrl ?? DEFAULT_AUTH_BASE_URL).replace(/\/$/, "");
-  return `${base}/login?redirect=${encodeURIComponent(returnTo)}`;
+  const need = options.need ? `&need=${options.need}` : "";
+  return `${base}/login?redirect=${encodeURIComponent(returnTo)}${need}`;
 }
 
 /** Thrown by `requireLinkedMember` when no `redirect` function is supplied. */

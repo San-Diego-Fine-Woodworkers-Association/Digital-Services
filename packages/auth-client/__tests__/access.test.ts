@@ -21,7 +21,8 @@ const staffLinkedLapsed = user({ email: "s@sdfwa.org", claims: ["staff"], linked
 describe("accessFor", () => {
   test("signed out → sign in, for either role", () => {
     for (const role of ["member", "staff"] as const) {
-      expect(accessFor(null, role, opts)).toEqual({ status: "sign_in", url: loginUrl(opts.returnTo, opts) });
+      expect(accessFor(null, role, opts)).toEqual({ status: "sign_in", url: loginUrl(opts.returnTo, { ...opts, need: role }) });
+      expect(accessFor(null, role, opts)).toMatchObject({ url: expect.stringContaining(`&need=${role}`) });
     }
   });
   test("member role", () => {
@@ -63,6 +64,9 @@ describe("URLs", () => {
     );
     expect(loginUrl("https://a.sdfwa.org/p", { authBaseUrl: "http://localhost:3002/" })).toBe(
       "http://localhost:3002/login?redirect=https%3A%2F%2Fa.sdfwa.org%2Fp",
+    );
+    expect(loginUrl("https://a.sdfwa.org/p", { need: "staff" })).toBe(
+      "https://auth.sdfwa.org/login?redirect=https%3A%2F%2Fa.sdfwa.org%2Fp&need=staff",
     );
   });
 });
