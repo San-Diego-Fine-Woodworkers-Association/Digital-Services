@@ -80,7 +80,11 @@ export default async function AdminLinksPage() {
                       <td className="py-2 pr-3">
                         {l.method === "admin"
                           ? `Admin (${l.linkedByEmail ?? l.linkedBy})`
-                          : "Self (email link)"}
+                          : l.method === "member_id"
+                            ? "Self (email + Member ID)"
+                            : l.method === "staff_signin"
+                              ? "Self (Google sign-in from member)"
+                              : "Self (email link)"}
                       </td>
                       <td className="py-2 pr-3 whitespace-nowrap">
                         {l.linkedAt.toISOString().slice(0, 10)}

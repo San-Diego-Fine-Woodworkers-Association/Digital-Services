@@ -17,4 +17,6 @@ export const USER_ADDITIONAL_FIELDS = {
   groupsJson: { type: "string", input: false },
   // Mirror of staff_member_link.member_id (see lib/link/service.ts).
   linkedMemberId: { type: "string", input: false },
+  // The linked member's membership while active (grants member claims).
+  linkedMembership: { type: "string", input: false },
 } as const;

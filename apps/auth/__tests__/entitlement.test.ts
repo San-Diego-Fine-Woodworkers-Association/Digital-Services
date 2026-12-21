@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { deriveEntitlement, deriveTier } from "@/lib/auth/entitlement";
+import { deriveEntitlement, deriveTier, entitlementForUser } from "@/lib/auth/entitlement";
 
 describe("deriveTier", () => {
   test("maps real ProClass strings to colloquial tiers", () => {
@@ -61,5 +61,25 @@ describe("deriveEntitlement", () => {
     expect(deriveEntitlement("staff", null).claims).toEqual([]);
     expect(deriveEntitlement("proclass", null).claims).not.toContain("staff");
     expect(deriveEntitlement(null, null).claims).toEqual([]);
+  });
+});
+
+describe("entitlementForUser — links grant member claims to staff only", () => {
+  test("a linked staff login gets the linked member's tier", () => {
+    const e = entitlementForUser({ accountOrigin: "google", membership: null, linkedMembership: "Shop - Gold $395" });
+    expect(e.claims).toContain("staff");
+    expect(e.claims).toContain("member");
+    expect(e.claims).toContain("tier:gold");
+  });
+  test("an unlinked or lapsed staff login gets no member claims", () => {
+    expect(entitlementForUser({ accountOrigin: "google", linkedMembership: null }).claims).not.toContain("member");
+  });
+  test("staff ignore any membership on their own row", () => {
+    expect(entitlementForUser({ accountOrigin: "google", membership: "Shop - Gold", linkedMembership: null }).claims).not.toContain("member");
+  });
+  test("a member login uses its own membership and never gains staff", () => {
+    const e = entitlementForUser({ accountOrigin: "proclass", membership: "Shop - Silver", linkedMembership: "Shop - Gold" });
+    expect(e.claims).toContain("tier:silver");
+    expect(e.claims).not.toContain("staff");
   });
 });

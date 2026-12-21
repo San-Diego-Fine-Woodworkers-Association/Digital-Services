@@ -3,54 +3,45 @@ import { describe, expect, test } from "bun:test";
 import {
   LINK_RESULTS,
   LINK_TOKEN_TTL_MS,
-  buildLinkConfirmUrl,
-  checkLinkToken,
+  checkStaffLinkToken,
   decideLink,
   exposedLinkedMemberId,
   isLinkResult,
-  isPlausibleEmail,
   linkPagePath,
   normalizeEmail,
+  normalizeMemberId,
+  parseLinkNeed,
   type LinkTokenRow,
 } from "@/lib/link/rules";
 
 const NOW = new Date("2026-12-12T12:00:00Z");
 const row = (over: Partial<LinkTokenRow> = {}): LinkTokenRow => ({
-  userId: "staff-1",
-  purpose: "member_link",
+  purpose: "staff_link",
   linkMemberId: "537906",
   expiresAt: new Date(NOW.getTime() + 60_000),
   consumedAt: null,
   ...over,
 });
 
-describe("checkLinkToken — binding, expiry, single use, purpose", () => {
-  test("ok for the bound staff user before expiry", () => {
-    expect(checkLinkToken(row(), "staff-1", NOW)).toBe("ok");
-  });
-  test("bound to the requesting staff user: anyone else is wrong_account", () => {
-    expect(checkLinkToken(row(), "staff-2", NOW)).toBe("wrong_account");
-    expect(checkLinkToken(row(), "member-user", NOW)).toBe("wrong_account");
+describe("checkStaffLinkToken — expiry, single use, purpose", () => {
+  test("ok before expiry", () => {
+    expect(checkStaffLinkToken(row(), NOW)).toBe("ok");
   });
   test("expired at and after expiresAt", () => {
-    expect(checkLinkToken(row({ expiresAt: NOW }), "staff-1", NOW)).toBe("expired");
-    expect(checkLinkToken(row({ expiresAt: new Date(NOW.getTime() - 1) }), "staff-1", NOW)).toBe("expired");
+    expect(checkStaffLinkToken(row({ expiresAt: NOW }), NOW)).toBe("expired");
+    expect(checkStaffLinkToken(row({ expiresAt: new Date(NOW.getTime() - 1) }), NOW)).toBe("expired");
   });
-  test("a consumed token is invalid (single use), even for the right user", () => {
-    expect(checkLinkToken(row({ consumedAt: NOW }), "staff-1", NOW)).toBe("invalid");
+  test("consumed tokens are invalid", () => {
+    expect(checkStaffLinkToken(row({ consumedAt: NOW }), NOW)).toBe("invalid");
   });
-  test("sign-in tokens can never be redeemed as link tokens", () => {
-    expect(checkLinkToken(row({ purpose: "sign_in" }), "staff-1", NOW)).toBe("invalid");
-    expect(checkLinkToken(row({ linkMemberId: null }), "staff-1", NOW)).toBe("invalid");
+  test("other purposes, and tokens without a member, are invalid", () => {
+    expect(checkStaffLinkToken(row({ purpose: "sign_in" }), NOW)).toBe("invalid");
+    expect(checkStaffLinkToken(row({ purpose: "member_link" }), NOW)).toBe("invalid");
+    expect(checkStaffLinkToken(row({ linkMemberId: null }), NOW)).toBe("invalid");
   });
-  test("unknown token is invalid", () => {
-    expect(checkLinkToken(null, "staff-1", NOW)).toBe("invalid");
-    expect(checkLinkToken(undefined, "staff-1", NOW)).toBe("invalid");
-  });
-  test("expiry is checked before binding, consumption before both", () => {
-    // Neither ordering leaks member state; this pins the documented order.
-    expect(checkLinkToken(row({ expiresAt: NOW }), "staff-2", NOW)).toBe("expired");
-    expect(checkLinkToken(row({ consumedAt: NOW, expiresAt: NOW }), "staff-2", NOW)).toBe("invalid");
+  test("missing rows are invalid", () => {
+    expect(checkStaffLinkToken(null, NOW)).toBe("invalid");
+    expect(checkStaffLinkToken(undefined, NOW)).toBe("invalid");
   });
   test("tokens are short-lived (15 minutes)", () => {
     expect(LINK_TOKEN_TTL_MS).toBe(15 * 60 * 1000);
@@ -96,34 +87,35 @@ describe("exposedLinkedMemberId", () => {
   });
 });
 
-describe("URLs and result codes", () => {
+describe("URLs, inputs and result codes", () => {
   test("linkPagePath", () => {
     expect(linkPagePath()).toBe("/link");
     expect(linkPagePath({ result: "linked", returnTo: "https://v.sdfwa.org/a?b=1" })).toBe(
       "/link?result=linked&returnTo=https%3A%2F%2Fv.sdfwa.org%2Fa%3Fb%3D1",
     );
+    expect(linkPagePath({ need: "staff", returnTo: "/whoami" })).toBe(
+      "/link?need=staff&returnTo=%2Fwhoami",
+    );
   });
-  test("buildLinkConfirmUrl", () => {
-    expect(buildLinkConfirmUrl("https://auth.sdfwa.org/", "tok")).toBe(
-      "https://auth.sdfwa.org/link/confirm?token=tok",
-    );
-    expect(buildLinkConfirmUrl("https://auth.sdfwa.org", "t+/=", "/whoami")).toBe(
-      "https://auth.sdfwa.org/link/confirm?token=t%2B%2F%3D&returnTo=%2Fwhoami",
-    );
+  test("parseLinkNeed only accepts the two roles", () => {
+    expect(parseLinkNeed("member")).toBe("member");
+    expect(parseLinkNeed("staff")).toBe("staff");
+    expect(parseLinkNeed("admin")).toBeNull();
+    expect(parseLinkNeed(undefined)).toBeNull();
   });
   test("isLinkResult only accepts known codes (no reflected text)", () => {
     expect(isLinkResult("linked")).toBe(true);
+    expect(isLinkResult("no_match")).toBe(true);
     expect(isLinkResult("toString")).toBe(false);
     expect(isLinkResult("<script>")).toBe(false);
     expect(isLinkResult(undefined)).toBe(false);
-    expect(Object.keys(LINK_RESULTS)).not.toContain("not_a_member");
   });
-  test("email normalization and shape", () => {
+  test("email and Member ID normalization", () => {
     expect(normalizeEmail("  Jo@Example.COM ")).toBe("jo@example.com");
     expect(normalizeEmail(null)).toBe("");
-    expect(isPlausibleEmail("jo@example.com")).toBe(true);
-    expect(isPlausibleEmail("jo@example")).toBe(false);
-    expect(isPlausibleEmail("")).toBe(false);
-    expect(isPlausibleEmail("a b@example.com")).toBe(false);
+    expect(normalizeMemberId(" 537906 ")).toBe("537906");
+    expect(normalizeMemberId("53 79")).toBe("");
+    expect(normalizeMemberId("x".repeat(33))).toBe("");
+    expect(normalizeMemberId(null)).toBe("");
   });
 });

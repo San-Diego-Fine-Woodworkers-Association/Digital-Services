@@ -1,67 +1,74 @@
 /**
  * Staff ↔ member linking: pure rules (no DB, no Next APIs) so they can be
  * unit-tested and reasoned about in one place. The DB side lives in
- * `./service.ts`; the request flow in `app/link/actions.ts`.
+ * `./service.ts`; the page and actions in `app/link/`.
+ *
+ * A link can be made from either side, and each proves both identities in
+ * the same browser:
+ * - Signed in as STAFF, missing the member role: enter the email and Member
+ *   ID on your member record (checked like member sign-in).
+ * - Signed in as a MEMBER, missing the staff role: sign in with your
+ *   @sdfwa.org Google account. A single-use `staff_link` token, held only in
+ *   an httpOnly cookie in that browser, carries the member over the Google
+ *   round trip. You end up in the staff session (never the other way round:
+ *   a member login never gains staff claims or groups).
  *
  * Invariants:
  * - One staff login ↔ one member, both ways (also enforced by the
  *   `staff_member_link` PK + UNIQUE constraints).
- * - A link token is bound to the staff user who requested it, is single-use,
- *   expires after LINK_TOKEN_TTL_MS, and is only redeemable by the
- *   `member_link` flow (never by member sign-in, and vice versa).
- * - Nothing the requester sees before the token is redeemed depends on
- *   whether the email belongs to a member.
+ * - A `staff_link` token is single-use, expires after LINK_TOKEN_TTL_MS, and
+ *   is only redeemable by /link/complete (never by member sign-in).
  */
 
 import { MAGIC_LINK_TTL_MS } from "@/lib/auth/magic-link";
 
-/** Link tokens share the member magic-link lifetime (the email says 15 minutes). */
+/** How long a member has to finish the Google sign-in for "link my staff account". */
 export const LINK_TOKEN_TTL_MS = MAGIC_LINK_TTL_MS;
 
-/** Link requests a single staff user may make (this limit IS shown to them). */
+/** Email + Member ID attempts a single staff user may make. */
 export const LINK_RATE_PER_STAFF = { max: 5, windowMs: 60 * 60 * 1000 };
 
-/**
- * Link emails a single address may receive across all staff (silent: hitting
- * it never changes the response, so it can't be used to probe membership).
- */
-export const LINK_RATE_PER_EMAIL = { max: 3, windowMs: 60 * 60 * 1000 };
+/** Attempts against a single Member ID, across all staff. */
+export const LINK_RATE_PER_MEMBER_ID = { max: 5, windowMs: 60 * 60 * 1000 };
 
-/** Cap on members sharing one email (households) that get a link each. */
-export const MAX_MEMBERS_PER_EMAIL = 5;
+/** Cookie holding the raw `staff_link` token during the Google round trip. */
+export const STAFF_LINK_COOKIE = "sdfwa_staff_link";
 
-export type LinkMethod = "magic_link" | "admin";
+export type LinkMethod = "member_id" | "staff_signin" | "admin";
 
-/** `linked_by` value for links the staff user made themselves. */
+/** `linked_by` value for links the person made themselves. */
 export const LINKED_BY_SELF = "self";
 
+/** The role a consumer app sent someone here for. */
+export type LinkNeed = "member" | "staff";
+
+export function parseLinkNeed(value: unknown): LinkNeed | null {
+  return value === "member" || value === "staff" ? value : null;
+}
+
 export type LinkTokenRow = {
-  userId: string;
   purpose: string;
   linkMemberId: string | null;
   expiresAt: Date;
   consumedAt: Date | null;
 };
 
-export type TokenCheck = "ok" | "invalid" | "expired" | "wrong_account";
+export type TokenCheck = "ok" | "invalid" | "expired";
 
 /**
- * Decide whether a looked-up token may be redeemed by `sessionUserId`.
- * Called BEFORE the token is consumed, so a wrong-account or expired click
- * leaves the token unconsumed (and an email link-scanner without the staff
- * session can't burn it).
+ * Whether a looked-up `staff_link` token may be redeemed. Called BEFORE it is
+ * consumed. Possession of the cookie is the binding: it was set in the
+ * browser where the member was signed in.
  */
-export function checkLinkToken(
+export function checkStaffLinkToken(
   row: LinkTokenRow | null | undefined,
-  sessionUserId: string,
   now: Date = new Date(),
 ): TokenCheck {
-  if (!row || row.purpose !== "member_link" || !row.linkMemberId) {
+  if (!row || row.purpose !== "staff_link" || !row.linkMemberId) {
     return "invalid";
   }
   if (row.consumedAt) return "invalid";
   if (now.getTime() >= row.expiresAt.getTime()) return "expired";
-  if (row.userId !== sessionUserId) return "wrong_account";
   return "ok";
 }
 
@@ -92,16 +99,18 @@ export function decideLink(input: {
 }
 
 /**
- * Every outcome the /link page can be sent back with (`?result=`). These are
- * only shown after a token has proven the clicker owns the member mailbox, or
- * describe the staff user's own state, so none of them enumerate members.
+ * Every outcome the /link page can be sent back with (`?result=`). Only known
+ * codes are shown (no reflected text).
  */
 export const LINK_RESULTS = {
-  linked: { tone: "success", text: "Your member record is now linked to this staff account." },
-  already_linked: { tone: "success", text: "This member record was already linked to your staff account." },
+  linked: {
+    tone: "success",
+    text: "Your staff and member accounts are linked. Your staff sign-in now works for member sign-ups too.",
+  },
+  already_linked: { tone: "success", text: "These accounts were already linked." },
   staff_already_linked: {
     tone: "error",
-    text: "Your staff account is already linked to a different member record. Ask Digital Services to change it.",
+    text: "This staff account is already linked to a different member record. Ask Digital Services to change it.",
   },
   member_taken: {
     tone: "error",
@@ -109,13 +118,21 @@ export const LINK_RESULTS = {
   },
   member_inactive: {
     tone: "error",
-    text: "That member record isn't active in ProClass, so it can't be linked.",
+    text: "That membership isn't active in ProClass, so it can't be linked.",
   },
-  expired: { tone: "error", text: "That link has expired. Request a new one below." },
-  invalid: { tone: "error", text: "That link is invalid or has already been used. Request a new one below." },
-  wrong_account: {
+  no_match: {
     tone: "error",
-    text: "Open the link while signed in with the SDFWA staff account that requested it. The link has not been used.",
+    text: "No active member has that email and Member ID. Check both against your membership card or ProClass.",
+  },
+  rate_limited: { tone: "error", text: "Too many tries. Try again in an hour." },
+  expired: {
+    tone: "error",
+    text: "That took too long. Start again and finish the Google sign-in within 15 minutes.",
+  },
+  invalid: { tone: "error", text: "Something went wrong linking your accounts. Start again." },
+  google_failed: {
+    tone: "error",
+    text: "Google sign-in didn't finish. Use your @sdfwa.org account.",
   },
 } as const satisfies Record<string, { tone: "success" | "error"; text: string }>;
 
@@ -130,32 +147,25 @@ export function normalizeEmail(raw: unknown): string {
   return typeof raw === "string" ? raw.trim().toLowerCase() : "";
 }
 
-/** Cheap shape check; deliverability is ProClass's problem. */
-export function isPlausibleEmail(email: string): boolean {
-  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+/** Trimmed Member ID, or "" if it isn't a plausible one. */
+export function normalizeMemberId(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const id = raw.trim();
+  return /^[A-Za-z0-9-]{1,32}$/.test(id) ? id : "";
 }
 
-/** `/link` (optionally with returnTo / result), as a same-origin relative path. */
+/** `/link` (optionally with need / returnTo / result), as a same-origin relative path. */
 export function linkPagePath(params: {
+  need?: LinkNeed | null;
   returnTo?: string | null;
   result?: LinkResult | null;
 } = {}): string {
   const qs = new URLSearchParams();
+  if (params.need) qs.set("need", params.need);
   if (params.result) qs.set("result", params.result);
   if (params.returnTo) qs.set("returnTo", params.returnTo);
   const q = qs.toString();
   return q ? `/link?${q}` : "/link";
-}
-
-/** The URL that goes in the link email. `returnTo` must already be validated. */
-export function buildLinkConfirmUrl(
-  baseUrl: string,
-  token: string,
-  returnTo?: string | null,
-): string {
-  const qs = new URLSearchParams({ token });
-  if (returnTo) qs.set("returnTo", returnTo);
-  return `${baseUrl.replace(/\/$/, "")}/link/confirm?${qs.toString()}`;
 }
 
 /**

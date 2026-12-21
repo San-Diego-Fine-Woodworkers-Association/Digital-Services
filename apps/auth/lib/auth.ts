@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 
 import { db, staffTable, user as userTable } from "@/lib/db";
 import { memberLoginPlugin } from "./auth/member-login-plugin";
-import { deriveEntitlement } from "./auth/entitlement";
+import { entitlementForUser } from "./auth/entitlement";
 import { USER_ADDITIONAL_FIELDS } from "./auth/user-fields";
 import { exposedLinkedMemberId } from "./link/rules";
 import { fetchUserGroups } from "./google/admin-client";
@@ -150,17 +150,19 @@ const baseOptions = {
             membership?: string | null;
             groupsJson?: string;
             linkedMemberId?: string | null;
+            linkedMembership?: string | null;
           };
-          const { claims } = deriveEntitlement(u.accountOrigin, u.membership);
+          const { claims } = entitlementForUser(u);
           return {
             email: user.email,
             memberId: u.memberId ?? null,
             membership: u.membership ?? null,
             claims,
             groups: parseGroupsJson(u.groupsJson),
-            // Staff ↔ member link. Distinct from memberId on purpose; grants
-            // no claims. A JWT minted before linking carries null until the
-            // next /api/auth/jwt-refresh (≤ JWT TTL).
+            // Staff ↔ member link. Distinct from memberId on purpose. While
+            // the linked member is active, `claims` above includes their
+            // member + tier claims. A JWT minted before linking carries null
+            // until the next /api/auth/jwt-refresh (≤ JWT TTL).
             linkedMemberId: exposedLinkedMemberId(u.accountOrigin, u.linkedMemberId),
           };
         },
@@ -175,8 +177,9 @@ const customSessionPlugin = customSession(async ({ user, session }) => {
     membership?: string | null;
     groupsJson?: string;
     linkedMemberId?: string | null;
+    linkedMembership?: string | null;
   };
-  const { claims } = deriveEntitlement(u.accountOrigin, u.membership);
+  const { claims } = entitlementForUser(u);
   return {
     user,
     session,

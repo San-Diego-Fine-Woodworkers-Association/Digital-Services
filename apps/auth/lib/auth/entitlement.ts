@@ -79,3 +79,22 @@ export function deriveEntitlement(
   if (tier) claims.push("member", `tier:${tier}`);
   return { tier, claims };
 }
+
+/**
+ * Entitlement for a user row as session/JWT hooks see it.
+ *
+ * A staff (Google) login takes its member claims from the member record it
+ * is linked to: `linkedMembership` is that member's membership while they
+ * are active, else null (lib/link/service.ts keeps it current). A member
+ * (ProClass) login uses its own membership and NEVER gains staff claims or
+ * groups from a link, since its sign-in is weaker than Google's.
+ */
+export function entitlementForUser(u: {
+  accountOrigin?: string | null;
+  membership?: string | null;
+  linkedMembership?: string | null;
+}): Entitlement {
+  const membership =
+    u.accountOrigin === "google" ? (u.linkedMembership ?? null) : u.membership;
+  return deriveEntitlement(u.accountOrigin, membership);
+}

@@ -23,9 +23,10 @@ export type Tier = "bronze" | "silver" | "gold" | "lifetime";
  * Use `getTier(claims)` for the typed value, or `hasAnyTier` to gate.
  *
  * `linkedMemberId` is set only for staff who have linked their staff login to
- * their member record (via auth's `/link`). It is deliberately NOT `memberId`
- * and grants no `member` / tier claims: a staff session is still a staff
- * session. Read it with `getLinkedMemberId(session)`.
+ * their member record (via auth's `/link`). It is deliberately NOT `memberId`.
+ * While that membership is active, the staff session also carries its
+ * `member` / tier claims. To act as a member, use `memberIdFor(session)`;
+ * to gate a feature by role, `accessFor(session, role, …)`.
  */
 export type SessionUser = {
   id: string;
