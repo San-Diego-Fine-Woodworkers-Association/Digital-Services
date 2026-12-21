@@ -34,7 +34,7 @@ export function accessFor(
 ): Access {
   const { returnTo, authBaseUrl } = options;
   if (!session?.user) {
-    return { status: "sign_in", url: loginUrl(returnTo, { authBaseUrl }) };
+    return { status: "sign_in", url: loginUrl(returnTo, { authBaseUrl, need: role }) };
   }
   const claims = session.user.claims ?? [];
   if (role === "staff") {

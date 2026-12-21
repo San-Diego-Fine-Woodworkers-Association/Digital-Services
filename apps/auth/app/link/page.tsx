@@ -48,7 +48,9 @@ export default async function LinkPage({
 
   const state = await getSessionState();
   if (state.kind === "signed_out") {
-    redirect(`/login?redirect=${encodeURIComponent(linkPagePath({ need, returnTo }))}`);
+    redirect(
+      `/login?redirect=${encodeURIComponent(linkPagePath({ need, returnTo }))}${need ? `&need=${need}` : ""}`,
+    );
   }
 
   return (
