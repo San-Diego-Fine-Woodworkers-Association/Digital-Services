@@ -39,6 +39,7 @@ const meta: Meta<typeof Button> = {
       options: [
         "primary",
         "secondary",
+        "outline",
         "destructive",
         "quiet",
       ] satisfies ButtonVariant[],
@@ -154,7 +155,7 @@ export const Sizes: Story = {
     <div style={{ display: "grid", gap: "0.75rem", justifyItems: "start" }}>
       {(["default", "large"] as const).map((size) => (
         <div key={size} style={{ display: "flex", gap: "0.5rem" }}>
-          {(["primary", "secondary", "destructive", "quiet"] as const).map(
+          {(["primary", "secondary", "outline", "destructive", "quiet"] as const).map(
             (variant) => (
               <Button {...args} key={variant} size={size} variant={variant}>
                 {variant} ({size})

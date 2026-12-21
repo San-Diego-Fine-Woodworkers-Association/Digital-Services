@@ -2,24 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Button } from "@sdfwa/ui/components/button";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@sdfwa/ui/components/tooltip";
-import {
-	AlertDialog,
-	AlertDialogContent,
-	AlertDialogHeader,
-	AlertDialogTitle,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogCancel,
-	AlertDialogAction,
-} from "@sdfwa/ui/components/alert-dialog";
-import { toast } from "@sdfwa/ui/components/sonner";
+import { AlertDialog, Button, Link, toast } from "@sdwa/components";
 import { cancelRegistration } from "@/lib/actions/registration";
 import { useAppConfig } from "@/lib/app-config";
 import { formatFairDate, formatSlotTime } from "@/lib/fair-time";
@@ -63,16 +46,12 @@ export function RegisterButton({
 }: RegisterButtonProps) {
 	const router = useRouter();
 	const { authBaseUrl, appBaseUrl } = useAppConfig();
-	const [cancelling, setCancelling] = useState(false);
 	const [cancelOpen, setCancelOpen] = useState(false);
 
 	const slotLabel = `${roleName} on ${formatDate(date)}, ${formatSlotTime(startTime)} – ${formatSlotTime(endTime)}`;
 
 	async function handleCancel() {
 		if (!registrationId) return;
-		setCancelOpen(false);
-		setCancelling(true);
-
 		const result = await cancelRegistration(registrationId);
 		if (!result.success) {
 			toast.error(result.error || "Cancellation failed.");
@@ -80,50 +59,47 @@ export function RegisterButton({
 			toast.success("Registration cancelled.");
 			router.refresh();
 		}
-
-		setCancelling(false);
 	}
 
 	let button: React.ReactNode;
 
 	if (isRegistered) {
 		button = (
-			<Button size="sm" variant="destructive" onClick={() => setCancelOpen(true)} disabled={cancelling}>
-				{cancelling ? "Cancelling..." : "Cancel"}
+			<Button variant="destructive" onPress={() => setCancelOpen(true)}>
+				Cancel
 			</Button>
 		);
 	} else if (isFull) {
 		button = (
-			<Button size="sm" disabled variant="outline">
+			<Button isDisabled variant="outline">
 				Full
 			</Button>
 		);
 	} else if (conflictReason) {
+		// The reason is shown as text, not a tooltip: a disabled button can't
+		// be hovered or focused, and phones have no hover at all.
 		button = (
-			<Tooltip>
-				<TooltipTrigger asChild>
-					<Button size="sm" disabled variant="outline">
-						Conflict
-					</Button>
-				</TooltipTrigger>
-				<TooltipContent className="max-w-xs">
-					<p>{conflictReason}</p>
-				</TooltipContent>
-			</Tooltip>
+			<>
+				<Button isDisabled variant="outline" aria-describedby={`conflict-${slotId}`}>
+					Conflict
+				</Button>
+				<p id={`conflict-${slotId}`} className="text-muted-foreground text-xs">
+					{conflictReason}
+				</p>
+			</>
 		);
 	} else {
 		button = !isLoggedIn ? (
-			<Button size="sm" asChild>
-				<Link
-					href={`${authBaseUrl}/login?redirect=${encodeURIComponent(
-						`${appBaseUrl}/fair-registration?slot=${slotId}`,
-					)}`}
-				>
-					Register
-				</Link>
-			</Button>
+			<Link
+				variant="primary"
+				href={`${authBaseUrl}/login?redirect=${encodeURIComponent(
+					`${appBaseUrl}/fair-registration?slot=${slotId}`,
+				)}`}
+			>
+				Register
+			</Link>
 		) : (
-			<Button size="sm" onClick={onRegisterClick} disabled={isRegistering}>
+			<Button onPress={onRegisterClick} isDisabled={isRegistering}>
 				{isRegistering ? "Registering..." : "Register"}
 			</Button>
 		);
@@ -133,25 +109,16 @@ export function RegisterButton({
 		<>
 			{button}
 
-			<AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>Cancel Registration</AlertDialogTitle>
-						<AlertDialogDescription>
-							You will be removed from {slotLabel}. Your spot will become available for other
-							volunteers.
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					<AlertDialogFooter>
-						<AlertDialogCancel>Keep Registration</AlertDialogCancel>
-						<AlertDialogAction
-							className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-							onClick={handleCancel}
-						>
-							Cancel Registration
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
+			<AlertDialog
+				isOpen={cancelOpen}
+				onOpenChange={setCancelOpen}
+				title="Cancel Registration"
+				actionLabel="Cancel Registration"
+				cancelLabel="Keep Registration"
+				variant="destructive"
+				onAction={handleCancel}
+			>
+				You will be removed from {slotLabel}. Your spot will become available for other volunteers.
 			</AlertDialog>
 		</>
 	);

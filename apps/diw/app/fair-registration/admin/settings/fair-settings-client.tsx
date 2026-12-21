@@ -2,22 +2,19 @@
 
 import { useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@sdfwa/ui/components/button";
-import { Card, CardContent } from "@sdfwa/ui/components/card";
-import { Field, FieldGroup, FieldLabel } from "@sdfwa/ui/components/field";
-import { Input } from "@sdfwa/ui/components/input";
-import { Calendar } from "@sdfwa/ui/components/calendar";
 import {
 	AlertDialog,
-	AlertDialogContent,
-	AlertDialogHeader,
-	AlertDialogTitle,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogCancel,
-	AlertDialogAction,
-} from "@sdfwa/ui/components/alert-dialog";
-import { toast } from "@sdfwa/ui/components/sonner";
+	Button,
+	Calendar,
+	type DateValue,
+	parseDate,
+	today,
+	getLocalTimeZone,
+	Card,
+	CardContent,
+	toast,
+} from "@sdwa/components";
+import { TextInput } from "@/components/ui/text-input";
 import { createFair, updateFair } from "@/lib/actions/admin";
 import { formatFairDate, getDatesInRange } from "@/lib/fair-time";
 
@@ -27,13 +24,6 @@ interface Fair {
 	startDate: string;
 	endDate: string;
 	closedDates: string[];
-}
-
-function toDateString(date: Date) {
-	const yyyy = date.getFullYear();
-	const mm = String(date.getMonth() + 1).padStart(2, "0");
-	const dd = String(date.getDate()).padStart(2, "0");
-	return `${yyyy}-${mm}-${dd}`;
 }
 
 function computeOpenDates(fair: Fair | null): string[] {
@@ -47,27 +37,24 @@ function computeOpenDates(fair: Fair | null): string[] {
 export function FairSettingsClient({ fair }: { fair: Fair | null }) {
 	const router = useRouter();
 	const [name, setName] = useState(fair?.name || "");
-	const [selectedDates, setSelectedDates] = useState<Date[]>(() =>
-		computeOpenDates(fair).map((d) => new Date(d + "T12:00:00"))
-	);
+	const [selectedDates, setSelectedDates] = useState<string[]>(() => computeOpenDates(fair));
 	const [loading, setLoading] = useState(false);
 	const [confirmOpen, setConfirmOpen] = useState(false);
-	const [anchorDate, setAnchorDate] = useState<Date | null>(null);
-	const shiftRangeHandled = useRef(false);
+	// Shift-click picks a range: remember the last day clicked, and whether
+	// Shift was held for the current click (Calendar's onChange has no event).
+	const [anchorDate, setAnchorDate] = useState<string | null>(null);
+	const shiftHeld = useRef(false);
 
 	const initialName = fair?.name || "";
 	const initialOpenDates = useMemo(() => computeOpenDates(fair), [fair]);
 	const isDirty = useMemo(() => {
 		if (name !== initialName) return true;
-		const currentSorted = selectedDates.map(toDateString).sort().join(",");
+		const currentSorted = [...selectedDates].sort().join(",");
 		const initialSorted = [...initialOpenDates].sort().join(",");
 		return currentSorted !== initialSorted;
 	}, [name, initialName, selectedDates, initialOpenDates]);
 
-	const sortedDateStrings = useMemo(
-		() => selectedDates.map(toDateString).sort(),
-		[selectedDates]
-	);
+	const sortedDateStrings = useMemo(() => [...selectedDates].sort(), [selectedDates]);
 
 	const startDate = sortedDateStrings[0] ?? "";
 	const endDate = sortedDateStrings[sortedDateStrings.length - 1] ?? "";
@@ -80,14 +67,12 @@ export function FairSettingsClient({ fair }: { fair: Fair | null }) {
 		);
 	}, [startDate, endDate, sortedDateStrings]);
 
-	const defaultMonth = useMemo(() => {
-		if (selectedDates.length > 0) {
-			return new Date(
-				Math.min(...selectedDates.map((d) => d.getTime()))
-			);
-		}
-		return new Date();
-	}, [selectedDates]);
+	const firstMonth = useMemo(
+		() => (sortedDateStrings[0] ? parseDate(sortedDateStrings[0]) : today(getLocalTimeZone())),
+		// Only on first render: don't jump the calendar while picking.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[],
+	);
 
 	// Dates that were previously open but are no longer selected
 	const removedDates = useMemo(() => {
@@ -97,31 +82,18 @@ export function FairSettingsClient({ fair }: { fair: Fair | null }) {
 
 	const datesChanged = removedDates.length > 0;
 
-	function handleDayClick(day: Date, _modifiers: unknown, e: React.MouseEvent) {
-		if (e.shiftKey && anchorDate) {
-			shiftRangeHandled.current = true;
-			const dateStr = toDateString(day);
-			const anchor = toDateString(anchorDate);
-			const [start, end] = anchor <= dateStr ? [anchor, dateStr] : [dateStr, anchor];
-			const range = getDatesInRange(start, end);
-			setSelectedDates((prev) => {
-				const existing = new Set(prev.map(toDateString));
-				const toAdd = range
-					.filter((d) => !existing.has(d))
-					.map((d) => new Date(d + "T12:00:00"));
-				return [...prev, ...toAdd];
-			});
+	function handleCalendarChange(values: readonly DateValue[]) {
+		const next = values.map((v) => v.toString());
+		const before = new Set(selectedDates);
+		const clicked =
+			next.find((d) => !before.has(d)) ?? selectedDates.find((d) => !next.includes(d));
+		if (shiftHeld.current && anchorDate && clicked) {
+			const [start, end] = anchorDate <= clicked ? [anchorDate, clicked] : [clicked, anchorDate];
+			setSelectedDates((prev) => Array.from(new Set([...prev, ...getDatesInRange(start, end)])));
 		} else {
-			setAnchorDate(day);
+			setSelectedDates(next);
 		}
-	}
-
-	function handleCalendarSelect(dates: Date[] | undefined) {
-		if (shiftRangeHandled.current) {
-			shiftRangeHandled.current = false;
-			return;
-		}
-		setSelectedDates(dates ?? []);
+		if (clicked) setAnchorDate(clicked);
 	}
 
 	function handleFormSubmit(e: React.FormEvent) {
@@ -136,7 +108,6 @@ export function FairSettingsClient({ fair }: { fair: Fair | null }) {
 	}
 
 	async function doSave() {
-		setConfirmOpen(false);
 		setLoading(true);
 
 		try {
@@ -167,28 +138,23 @@ export function FairSettingsClient({ fair }: { fair: Fair | null }) {
 
 	return (
 		<div>
-			<h1 className="text-2xl font-bold mb-6">Fair Settings</h1>
+			<h1 className="text-3xl mb-6">Fair Settings</h1>
 			<form onSubmit={handleFormSubmit}>
 				<div className="flex flex-col gap-6">
 					<Card className="max-w-lg">
 						<CardContent className="p-6">
-							<FieldGroup>
-								<Field>
-									<FieldLabel htmlFor="name">Fair Name</FieldLabel>
-									<Input
-										id="name"
-										value={name}
-										onChange={(e) => setName(e.target.value)}
-										placeholder="San Diego County Fair 2026"
-										required
-									/>
-								</Field>
-							</FieldGroup>
+							<TextInput
+								label="Fair Name"
+								value={name}
+								onChange={setName}
+								placeholder="San Diego County Fair 2026"
+								isRequired
+							/>
 						</CardContent>
 					</Card>
 
 					<div>
-						<p className="text-sm font-medium mb-2">
+						<p className="mb-2 font-medium text-sm">
 							Fair Dates
 							<span className="text-muted-foreground font-normal ml-2">
 								{sortedDateStrings.length === 0
@@ -201,14 +167,19 @@ export function FairSettingsClient({ fair }: { fair: Fair | null }) {
 						</p>
 						<Card className="w-fit">
 							<CardContent className="p-4">
-								<Calendar
-									mode="multiple"
-									selected={selectedDates}
-									onSelect={handleCalendarSelect}
-									onDayClick={handleDayClick}
-									defaultMonth={defaultMonth}
-									numberOfMonths={2}
-								/>
+								<div
+									onPointerDownCapture={(e) => { shiftHeld.current = e.shiftKey; }}
+									onKeyDownCapture={(e) => { shiftHeld.current = e.shiftKey; }}
+								>
+									<Calendar
+										aria-label="Fair dates"
+										selectionMode="multiple"
+										months={2}
+										value={selectedDates.map((d) => parseDate(d))}
+										onChange={handleCalendarChange}
+										defaultFocusedValue={firstMonth}
+									/>
+								</div>
 							</CardContent>
 						</Card>
 						{closedDates.length > 0 && (
@@ -223,7 +194,7 @@ export function FairSettingsClient({ fair }: { fair: Fair | null }) {
 		<div>
 						<Button
 							type="submit"
-							disabled={loading || sortedDateStrings.length === 0 || (fair != null && !isDirty)}
+							isDisabled={loading || sortedDateStrings.length === 0 || (fair != null && !isDirty)}
 						>
 							{loading ? "Saving..." : fair ? "Update Fair" : "Create Fair"}
 						</Button>
@@ -231,26 +202,17 @@ export function FairSettingsClient({ fair }: { fair: Fair | null }) {
 				</div>
 			</form>
 
-			<AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>Dates Removed</AlertDialogTitle>
-						<AlertDialogDescription>
-							You are removing {removedDates.length} date{removedDates.length !== 1 ? "s" : ""} from the fair: {removedDates.map((d) =>
-								formatFairDate(d, { month: "short", day: "numeric" })
-							).join(", ")}. Any time slots and volunteer registrations on {removedDates.length === 1 ? "this date" : "these dates"} will be permanently deleted.
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction
-							className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-							onClick={doSave}
-						>
-							Remove Dates &amp; Save
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
+			<AlertDialog
+				isOpen={confirmOpen}
+				onOpenChange={setConfirmOpen}
+				title="Dates Removed"
+				actionLabel="Remove Dates & Save"
+				variant="destructive"
+				onAction={doSave}
+			>
+				You are removing {removedDates.length} date{removedDates.length !== 1 ? "s" : ""} from the fair: {removedDates.map((d) =>
+					formatFairDate(d, { month: "short", day: "numeric" })
+				).join(", ")}. Any time slots and volunteer registrations on {removedDates.length === 1 ? "this date" : "these dates"} will be permanently deleted.
 			</AlertDialog>
 		</div>
 	);

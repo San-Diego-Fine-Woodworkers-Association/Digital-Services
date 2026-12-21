@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NavButton } from "@sdfwa/ui/components/nav-button";
+import { NavLink } from "@sdwa/components";
 import { useSession } from "@sdfwa/auth-client/client";
 import { hasGroup } from "@sdfwa/auth-client";
 
@@ -24,19 +23,22 @@ export function HeaderNav(props: HeaderNavProps) {
 
 	return (
 		<>
-			<NavButton asChild isActive={isActive("/fair-registration", true)}>
-				<Link href="/fair-registration">Sign Up</Link>
-			</NavButton>
-			<NavButton asChild isActive={isActive("/fair-registration/my-registrations")}>
-				<Link href="/fair-registration/my-registrations">My Slots</Link>
-			</NavButton>
-			<NavButton asChild isActive={isActive("/fair-registration/profile")}>
-				<Link href="/fair-registration/profile">Profile</Link>
-			</NavButton>
+			<NavLink href="/fair-registration" isActive={isActive("/fair-registration", true)}>
+				Sign Up
+			</NavLink>
+			<NavLink
+				href="/fair-registration/my-registrations"
+				isActive={isActive("/fair-registration/my-registrations")}
+			>
+				My Slots
+			</NavLink>
+			<NavLink href="/fair-registration/profile" isActive={isActive("/fair-registration/profile")}>
+				Profile
+			</NavLink>
 			{isAdmin && (
-				<NavButton asChild isActive={isActive("/fair-registration/admin")}>
-					<Link href="/fair-registration/admin">Admin</Link>
-				</NavButton>
+				<NavLink href="/fair-registration/admin" isActive={isActive("/fair-registration/admin")}>
+					Admin
+				</NavLink>
 			)}
 		</>
 	);

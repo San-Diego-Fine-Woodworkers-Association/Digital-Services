@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Skeleton } from "@sdfwa/ui/components/skeleton";
+import { Skeleton } from "@sdwa/components";
 import { getActiveFair, getRolesWithSlots } from "@/lib/actions/fair";
 import { getMyRegistrations } from "@/lib/actions/registration";
 import { getContactInfo } from "@/lib/actions/contact";

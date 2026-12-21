@@ -1,16 +1,8 @@
 "use client";
 
 import { startCase } from 'lodash-es';
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-	Breadcrumb,
-	BreadcrumbList,
-	BreadcrumbItem,
-	BreadcrumbLink,
-	BreadcrumbSeparator,
-	BreadcrumbPage,
-} from "@sdfwa/ui/components/breadcrumb";
+import { Breadcrumb, Breadcrumbs } from "@sdwa/components";
 
 function buildBreadcrumbs(crumbs: { label: string; segment: string }[]) {
 	return crumbs.reduce((acc, { label, segment }, index) => {
@@ -41,32 +33,19 @@ export function AdminLayoutClient({
 		<div className="flex flex-1 flex-col min-w-0">
 			{!isRoot && segments.length > 0 && (
 				<div className="border-b px-4 py-3">
-					<Breadcrumb className="max-w-[1200px] mx-auto w-full">
-						<BreadcrumbList>
-							<BreadcrumbItem>
-								<BreadcrumbLink asChild>
-									<Link href="/fair-registration/admin">Dashboard</Link>
-								</BreadcrumbLink>
-							</BreadcrumbItem>
-							{crumbs.map((crumb, i) => {
-								const isLast = i === crumbs.length - 1;
-								return (
-									<span key={crumb.href} className="contents">
-										<BreadcrumbSeparator />
-										<BreadcrumbItem>
-											{isLast ? (
-												<BreadcrumbPage>{crumb.label}</BreadcrumbPage>
-											) : (
-												<BreadcrumbLink asChild>
-													<Link href={crumb.href}>{crumb.label}</Link>
-												</BreadcrumbLink>
-											)}
-										</BreadcrumbItem>
-									</span>
-								);
-							})}
-						</BreadcrumbList>
-					</Breadcrumb>
+					<div className="mx-auto w-full max-w-[1200px]">
+						<Breadcrumbs>
+							<Breadcrumb href="/fair-registration/admin">Dashboard</Breadcrumb>
+							{crumbs.map((crumb, i) => (
+								<Breadcrumb
+									key={crumb.href}
+									href={i === crumbs.length - 1 ? undefined : crumb.href}
+								>
+									{crumb.label}
+								</Breadcrumb>
+							))}
+						</Breadcrumbs>
+					</div>
 				</div>
 			)}
 			<div className="flex flex-1 flex-col p-4 min-w-0">

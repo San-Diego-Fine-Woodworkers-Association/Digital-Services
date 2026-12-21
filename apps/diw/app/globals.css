@@ -1,0 +1,8 @@
+@import "@sdwa/tokens/theme.css";
+
+/*
+ * Tailwind only generates classes it finds in scanned files. Scan the
+ * shared components' source too, so their classes (AppShell's header,
+ * Calendar's cells, etc.) are in this app's CSS.
+ */
+@source "../../../packages/components/src/**/*.{ts,tsx}";

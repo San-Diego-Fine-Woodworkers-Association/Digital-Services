@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Settings, Users, ClipboardList, CalendarDays } from "lucide-react";
-import { Skeleton } from "@sdfwa/ui/components/skeleton";
+import { Skeleton } from "@sdwa/components";
 import { getActiveFair, getRolesWithSlots } from "@/lib/actions/fair";
 import { formatFairDate } from "@/lib/fair-time";
 import { AdminLayoutClient } from "./admin-layout-client";
@@ -92,13 +92,13 @@ export default function AdminDashboard() {
 	return (
 		<AdminLayoutClient>
 			<div>
-				<h1 className="text-2xl font-bold mb-6">Admin Dashboard</h1>
+				<h1 className="text-3xl mb-6">Admin Dashboard</h1>
 
 				<Suspense fallback={<DashboardStatsFallback />}>
 					<DashboardStats />
 				</Suspense>
 
-				<h2 className="text-lg font-semibold mb-3">Manage</h2>
+				<h2 className="mb-3 text-xl">Manage</h2>
 				<div className="grid gap-3 sm:grid-cols-2">
 					{adminNavItems.map((item) => (
 						<Link

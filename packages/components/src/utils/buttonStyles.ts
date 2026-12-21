@@ -1,4 +1,9 @@
-export type ButtonVariant = "primary" | "secondary" | "destructive" | "quiet";
+export type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "outline"
+  | "destructive"
+  | "quiet";
 
 export type ButtonSize = "default" | "large";
 
@@ -11,6 +16,10 @@ export const buttonBase =
 export const buttonVariantStyles: Record<ButtonVariant, string> = {
   primary: "bg-primary text-primary-foreground",
   secondary: "bg-secondary text-secondary-foreground",
+  // A bordered, unfilled button for actions beside a primary one, and for
+  // the unselected state of a toggle/filter row.
+  outline:
+    "border border-input bg-background text-foreground data-[hovered]:bg-accent data-[hovered]:opacity-100",
   destructive: "bg-destructive text-destructive-foreground",
   quiet: "bg-transparent text-foreground data-[hovered]:bg-accent",
 };

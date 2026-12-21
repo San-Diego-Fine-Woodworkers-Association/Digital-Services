@@ -34,8 +34,8 @@ export interface AppShellProps {
  * in `<main>`, and an optional tab bar. Put it inside AppLayout, which
  * sets the theme.
  *
- * Header: the mark and the app's name at the left, actions at the right,
- * nav in between on desktop. The page itself scrolls (not an inner box),
+ * Header: three slots. The mark and the app's name at the left, the nav
+ * centered on the page, actions (AccountMenu, sign in) at the right. The page itself scrolls (not an inner box),
  * so mobile browsers can collapse their toolbars. Replaces @sdfwa/ui's
  * layouts/app-layout.
  */
@@ -53,10 +53,24 @@ export function AppShell({
   return (
     <div className={twMerge("flex min-h-dvh flex-col", className)}>
       <header className="sticky top-0 z-40 w-full border-border border-b bg-background">
-        <div className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6 md:px-8">
+        {/*
+          Where the nav shows in the header, three columns: left (mark +
+          name) and right (actions) share the leftover width equally, so
+          the nav is centered on the page, not just in the gap between
+          them. Elsewhere a plain row, so the name gets all the room.
+        */}
+        <div
+          className={twMerge(
+            "flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6 md:px-8",
+            navigation &&
+              (bottomNav
+                ? "lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+                : "sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"),
+          )}
+        >
           <RACLink
             href={homeHref}
-            className="flex min-w-0 items-center gap-2.5 rounded-md outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-ring sm:gap-3"
+            className="col-start-1 row-start-1 flex min-w-0 items-center gap-2.5 justify-self-start rounded-md outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-ring sm:gap-3"
           >
             <span className="flex shrink-0 items-center">{logo}</span>
             <span className="truncate py-0.5 font-serif text-[1.375rem] text-foreground leading-tight sm:text-2xl">
@@ -69,14 +83,15 @@ export function AppShell({
               className={twMerge(
                 "items-center justify-center gap-1",
                 bottomNav
-                  ? "hidden lg:flex lg:flex-1"
-                  : "order-last flex w-full flex-wrap sm:order-none sm:w-auto sm:flex-1",
+                  ? "col-start-2 row-start-1 hidden lg:flex"
+                  : // No tab bar: on phones the nav gets its own row.
+                    "order-last flex w-full flex-wrap sm:order-none sm:col-start-2 sm:row-start-1 sm:w-auto",
               )}
             >
               {navigation}
             </nav>
           )}
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="col-start-3 row-start-1 ml-auto flex shrink-0 items-center gap-2 justify-self-end">
             {actions}
           </div>
         </div>

@@ -150,3 +150,18 @@ export {
   type FieldSizeProviderProps,
   useFieldSize,
 } from "./utils/fieldSize.js";
+
+/**
+ * React Aria building blocks apps compose with these components. Import them
+ * from here, not from react-aria-components directly: a second copy of
+ * react-aria-components in an app has its own React contexts, so its
+ * DialogTrigger can't open this package's Popover and its RouterProvider
+ * doesn't reach this package's links.
+ */
+export {
+  DialogTrigger,
+  Heading,
+  RouterProvider,
+  type SortDescriptor,
+  Text,
+} from "react-aria-components";

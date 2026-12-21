@@ -78,7 +78,16 @@ export function Calendar<
         <RACButton slot="previous" className={navButton} aria-label="Previous month">
           <ChevronLeft aria-hidden="true" className="size-4" />
         </RACButton>
-        <Heading className="flex-1 text-center font-medium font-sans text-sm" />
+        {/*
+          The month label is formatted with Intl on the server and again in
+          the browser; their ICU data can differ in the spacing around the
+          range dash ("June – July"), which React reports as a hydration
+          mismatch. The text is equivalent, so let React keep the client's.
+        */}
+        <Heading
+          className="flex-1 text-center font-medium font-sans text-sm"
+          suppressHydrationWarning
+        />
         <RACButton slot="next" className={navButton} aria-label="Next month">
           <ChevronRight aria-hidden="true" className="size-4" />
         </RACButton>

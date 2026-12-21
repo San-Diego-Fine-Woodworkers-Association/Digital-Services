@@ -3,24 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarPlus, ChevronDown } from "lucide-react";
-import { Button } from "@sdfwa/ui/components/button";
-import {
-	DropdownMenu,
-	DropdownMenuTrigger,
-	DropdownMenuContent,
-	DropdownMenuItem,
-} from "@sdfwa/ui/components/dropdown-menu";
-import {
-	AlertDialog,
-	AlertDialogContent,
-	AlertDialogHeader,
-	AlertDialogTitle,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogCancel,
-	AlertDialogAction,
-} from "@sdfwa/ui/components/alert-dialog";
-import { toast } from "@sdfwa/ui/components/sonner";
+import { AlertDialog, Button, Menu, MenuItem, MenuTrigger, toast } from "@sdwa/components";
 import { cancelRegistration } from "@/lib/actions/registration";
 import { getGoogleCalendarUrl, downloadIcsFile } from "@/lib/calendar-links";
 import { formatFairDate, formatSlotTime } from "@/lib/fair-time";
@@ -60,13 +43,9 @@ export function MyRegistrationsClient({
 	registrations,
 }: MyRegistrationsClientProps) {
 	const router = useRouter();
-	const [cancellingId, setCancellingId] = useState<string | null>(null);
 	const [cancelTarget, setCancelTarget] = useState<RegistrationWithSlot | null>(null);
 
 	async function handleCancel(reg: RegistrationWithSlot) {
-		setCancelTarget(null);
-		setCancellingId(reg.id);
-
 		const result = await cancelRegistration(reg.id);
 		if (!result.success) {
 			toast.error(result.error || "Failed to cancel registration.");
@@ -74,14 +53,23 @@ export function MyRegistrationsClient({
 			toast.success("Registration cancelled.");
 			router.refresh();
 		}
+	}
 
-		setCancellingId(null);
+	function calendarEvent(reg: RegistrationWithSlot) {
+		const roleName = reg.slot.role?.name || "Volunteer Shift";
+		return {
+			title: `${roleName} — Design in Wood`,
+			date: reg.slot.date,
+			startTime: reg.slot.startTime,
+			endTime: reg.slot.endTime,
+			description: `Volunteer shift: ${roleName}`,
+		};
 	}
 
 	if (registrations.length === 0) {
 		return (
 			<div className="p-4 mx-auto w-full max-w-[1200px]">
-				<h1 className="text-2xl font-bold mb-4">My Registrations</h1>
+				<h1 className="mb-4 text-3xl">My Registrations</h1>
 				<p className="text-muted-foreground">You have no registrations yet.</p>
 			</div>
 		);
@@ -103,113 +91,74 @@ export function MyRegistrationsClient({
 
 	return (
 		<div className="p-4 mx-auto w-full max-w-[1200px]">
-			<h1 className="text-2xl font-bold mb-4">My Registrations</h1>
+			<h1 className="mb-4 text-3xl">My Registrations</h1>
 			<div className="flex flex-col gap-6">
 				{sortedDates.map(([date, regs]) => (
 					<div key={date}>
-						<h2 className="text-lg font-semibold mb-3">{formatDate(date)}</h2>
-						<div className="border rounded-lg overflow-hidden">
-							<table className="w-full text-sm">
-								<thead>
-									<tr className="border-b bg-muted/50">
-										<th className="text-left font-medium px-3 py-2">Role</th>
-										<th className="text-left font-medium px-3 py-2">Time</th>
-										<th className="px-3 py-2" />
-									</tr>
-								</thead>
-								<tbody>
-									{regs
-										.sort(
-											(a, b) =>
-												new Date(a.slot.startTime).getTime() -
-												new Date(b.slot.startTime).getTime()
-										)
-										.map((reg) => (
-											<tr key={reg.id} className="border-b last:border-b-0">
-												<td className="px-3 py-2 font-medium">
-													{reg.slot.role?.name || "Unknown Role"}
-												</td>
-												<td className="px-3 py-2">
-													{formatSlotTime(reg.slot.startTime)} – {formatSlotTime(reg.slot.endTime)}
-												</td>
-												<td className="px-3 py-2 text-right">
-													<div className="flex items-center justify-end gap-2">
-														<DropdownMenu>
-															<DropdownMenuTrigger asChild>
-																<Button variant="outline" size="sm">
-																	<CalendarPlus className="size-3.5" />
-																	Add to Calendar
-																	<ChevronDown className="size-3" />
-																</Button>
-															</DropdownMenuTrigger>
-															<DropdownMenuContent align="end">
-																<DropdownMenuItem
-																	onClick={() => {
-																		const roleName = reg.slot.role?.name || "Volunteer Shift";
-																		window.open(getGoogleCalendarUrl({
-																			title: `${roleName} — SDFWA Fair`,
-																			date: reg.slot.date,
-																			startTime: reg.slot.startTime,
-																			endTime: reg.slot.endTime,
-																			description: `Volunteer shift: ${roleName}`,
-																		}), "_blank");
-																	}}
-																>
-																	Google Calendar
-																</DropdownMenuItem>
-																<DropdownMenuItem
-																	onClick={() => {
-																		const roleName = reg.slot.role?.name || "Volunteer Shift";
-																		downloadIcsFile({
-																			title: `${roleName} — SDFWA Fair`,
-																			date: reg.slot.date,
-																			startTime: reg.slot.startTime,
-																			endTime: reg.slot.endTime,
-																			description: `Volunteer shift: ${roleName}`,
-																		});
-																	}}
-																>
-																	Apple Calendar (.ics)
-																</DropdownMenuItem>
-															</DropdownMenuContent>
-														</DropdownMenu>
-														<Button
-															variant="outline"
-															size="sm"
-															onClick={() => setCancelTarget(reg)}
-															disabled={cancellingId === reg.id}
-														>
-															{cancellingId === reg.id ? "Cancelling..." : "Cancel"}
-														</Button>
-													</div>
-												</td>
-											</tr>
-										))}
-								</tbody>
-							</table>
-						</div>
+						<h2 className="mb-3 text-xl">{formatDate(date)}</h2>
+						<ul className="divide-y divide-border rounded-lg border border-border">
+							{regs
+								.sort(
+									(a, b) =>
+										new Date(a.slot.startTime).getTime() -
+										new Date(b.slot.startTime).getTime()
+								)
+								.map((reg) => (
+									<li
+										key={reg.id}
+										className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4"
+									>
+										<div>
+											<p className="font-medium">{reg.slot.role?.name || "Unknown Role"}</p>
+											<p className="text-muted-foreground text-sm">
+												{formatSlotTime(reg.slot.startTime)} – {formatSlotTime(reg.slot.endTime)}
+											</p>
+										</div>
+										<div className="flex gap-2">
+											<MenuTrigger>
+												<Button variant="outline" className="gap-1.5 whitespace-nowrap">
+													<CalendarPlus aria-hidden="true" className="size-4" />
+													Add to Calendar
+													<ChevronDown aria-hidden="true" className="size-3.5" />
+												</Button>
+												<Menu placement="bottom end" aria-label="Add to calendar">
+													<MenuItem
+														onAction={() =>
+															window.open(getGoogleCalendarUrl(calendarEvent(reg)), "_blank")
+														}
+													>
+														Google Calendar
+													</MenuItem>
+													<MenuItem onAction={() => downloadIcsFile(calendarEvent(reg))}>
+														Apple Calendar (.ics)
+													</MenuItem>
+												</Menu>
+											</MenuTrigger>
+											<Button
+												variant="outline"
+												aria-label={`Cancel ${reg.slot.role?.name || "this"} registration`}
+												onPress={() => setCancelTarget(reg)}
+											>
+												Cancel
+											</Button>
+										</div>
+									</li>
+								))}
+						</ul>
 					</div>
 				))}
 			</div>
 
-			<AlertDialog open={!!cancelTarget} onOpenChange={(open) => { if (!open) setCancelTarget(null); }}>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>Cancel Registration</AlertDialogTitle>
-						<AlertDialogDescription>
-							You will be removed from the {cancelTarget?.slot.role?.name || "Unknown Role"} slot on {cancelTarget ? formatDate(cancelTarget.slot.date) : ""} ({cancelTarget ? formatSlotTime(cancelTarget.slot.startTime) + " – " + formatSlotTime(cancelTarget.slot.endTime) : ""}). Your spot will become available for other volunteers.
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					<AlertDialogFooter>
-						<AlertDialogCancel>Keep Registration</AlertDialogCancel>
-						<AlertDialogAction
-							className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-							onClick={() => cancelTarget && handleCancel(cancelTarget)}
-						>
-							Cancel Registration
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
+			<AlertDialog
+				isOpen={!!cancelTarget}
+				onOpenChange={(open) => { if (!open) setCancelTarget(null); }}
+				title="Cancel Registration"
+				actionLabel="Cancel Registration"
+				cancelLabel="Keep Registration"
+				variant="destructive"
+				onAction={() => cancelTarget && handleCancel(cancelTarget)}
+			>
+				You will be removed from the {cancelTarget?.slot.role?.name || "Unknown Role"} slot on {cancelTarget ? formatDate(cancelTarget.slot.date) : ""} ({cancelTarget ? formatSlotTime(cancelTarget.slot.startTime) + " – " + formatSlotTime(cancelTarget.slot.endTime) : ""}). Your spot will become available for other volunteers.
 			</AlertDialog>
 		</div>
 	);

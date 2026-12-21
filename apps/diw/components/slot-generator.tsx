@@ -3,10 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
-import { Button } from "@sdfwa/ui/components/button";
-import { Field, FieldGroup, FieldLabel } from "@sdfwa/ui/components/field";
-import { Input } from "@sdfwa/ui/components/input";
-import { toast } from "@sdfwa/ui/components/sonner";
+import { Button, toast } from "@sdwa/components";
+import { TextInput } from "@/components/ui/text-input";
 import { generateSlots } from "@/lib/actions/admin";
 import { formatTimeInput, getDatesInRange } from "@/lib/fair-time";
 
@@ -76,23 +74,18 @@ export function SlotGenerator({
 
 	return (
 		<div>
-			<FieldGroup>
-				<Field>
-					<FieldLabel htmlFor="genVolunteers">Volunteers per Slot</FieldLabel>
-					<Input
-						id="genVolunteers"
-						type="number"
-						min={1}
-						value={volunteers}
-						onChange={(e) => setVolunteers(Number(e.target.value))}
-						required
-					/>
-				</Field>
-			</FieldGroup>
+			<TextInput
+				label="Volunteers per Slot"
+				type="number"
+				min={1}
+				value={String(volunteers)}
+				onChange={(v) => setVolunteers(Number(v))}
+				isRequired
+			/>
 
 			{/* Time ranges */}
 			<div className="mt-4">
-				<p className="text-sm font-medium mb-2">Time Slots</p>
+				<p className="mb-2 font-medium text-sm">Time Slots</p>
 
 				{timeRanges.length > 0 && (
 					<div className="border rounded-lg overflow-hidden mb-3">
@@ -105,12 +98,12 @@ export function SlotGenerator({
 										</td>
 										<td className="px-3 py-2 text-right w-10">
 											<Button
-												type="button"
-												variant="ghost"
-												size="icon-sm"
-												onClick={() => handleRemoveRange(i)}
+												variant="quiet"
+												className="size-10 p-0"
+												aria-label={`Remove ${formatTimeInput(range.startTime)} – ${formatTimeInput(range.endTime)}`}
+												onPress={() => handleRemoveRange(i)}
 											>
-												<Trash2 className="size-3.5" />
+												<Trash2 aria-hidden="true" className="size-4" />
 											</Button>
 										</td>
 									</tr>
@@ -121,33 +114,15 @@ export function SlotGenerator({
 				)}
 
 				<div className="flex items-end gap-2">
-					<Field className="flex-1">
-						<FieldLabel htmlFor="newStart">Start</FieldLabel>
-						<Input
-							id="newStart"
-							type="time"
-							value={newStart}
-							onChange={(e) => setNewStart(e.target.value)}
-						/>
-					</Field>
-					<Field className="flex-1">
-						<FieldLabel htmlFor="newEnd">End</FieldLabel>
-						<Input
-							id="newEnd"
-							type="time"
-							value={newEnd}
-							onChange={(e) => setNewEnd(e.target.value)}
-						/>
-					</Field>
+					<TextInput className="flex-1" label="Start" type="time" value={newStart} onChange={setNewStart} />
+					<TextInput className="flex-1" label="End" type="time" value={newEnd} onChange={setNewEnd} />
 					<Button
-						type="button"
 						variant="outline"
-						size="sm"
-						onClick={handleAddRange}
-						disabled={!newStart || !newEnd || newStart >= newEnd}
-						className="shrink-0"
+						onPress={handleAddRange}
+						isDisabled={!newStart || !newEnd || newStart >= newEnd}
+						className="shrink-0 gap-1.5"
 					>
-						<Plus className="size-3.5" />
+						<Plus aria-hidden="true" className="size-4" />
 						Add
 					</Button>
 				</div>
@@ -155,15 +130,11 @@ export function SlotGenerator({
 
 			{/* Summary + Generate */}
 			{canGenerate && (
-				<div className="mt-4 flex items-center justify-between">
+				<div className="mt-6 flex flex-wrap items-center justify-between gap-3">
 					<p className="text-sm text-muted-foreground">
 						{timeRanges.length} slot{timeRanges.length !== 1 ? "s" : ""} &times; {dateCount} day{dateCount !== 1 ? "s" : ""} = {totalSlots} total
 					</p>
-					<Button
-						type="button"
-						onClick={handleGenerate}
-						disabled={loading}
-					>
+					<Button onPress={handleGenerate} isDisabled={loading}>
 						{loading ? "Generating..." : `Generate ${totalSlots} Slot${totalSlots !== 1 ? "s" : ""}`}
 					</Button>
 				</div>

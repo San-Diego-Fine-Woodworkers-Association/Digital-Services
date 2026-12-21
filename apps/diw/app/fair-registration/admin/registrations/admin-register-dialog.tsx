@@ -3,16 +3,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, X } from "lucide-react";
-import { Button } from "@sdfwa/ui/components/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogHeader,
-	DialogTitle,
-	DialogDescription,
-} from "@sdfwa/ui/components/dialog";
-import { Input } from "@sdfwa/ui/components/input";
-import { toast } from "@sdfwa/ui/components/sonner";
+import { Button, Dialog, Heading, Input, Modal, ModalOverlay, Text, TextField, toast } from "@sdwa/components";
 import { searchMembers, adminCreateRegistration } from "@/lib/actions/admin";
 import { formatFairDate, formatSlotTime } from "@/lib/fair-time";
 
@@ -71,7 +62,8 @@ function FilterDropdown({
 			<select
 				value={value}
 				onChange={(e) => onChange(e.target.value)}
-				className="w-full appearance-none rounded-md border bg-background px-3 py-1.5 pr-8 text-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring"
+				aria-label={placeholder}
+				className="w-full cursor-pointer appearance-none rounded-md border border-input bg-background px-3 py-2 pr-8 text-base/5 focus:outline-none focus:ring-2 focus:ring-ring"
 			>
 				<option value="">{placeholder}</option>
 				{options.map((o) => (
@@ -97,11 +89,11 @@ function FilterDropdown({
 }
 
 export function AdminRegisterDialog({
-	open,
+	isOpen: open,
 	onOpenChange,
 	roles,
 }: {
-	open: boolean;
+	isOpen: boolean;
 	onOpenChange: (open: boolean) => void;
 	roles: RoleWithSlots[];
 }) {
@@ -250,15 +242,14 @@ export function AdminRegisterDialog({
 	}, [selectedSlotId, availableRoles]);
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="max-w-[min(32rem,90vw)] flex flex-col overflow-visible gap-0 p-0">
+		<ModalOverlay isOpen={open} onOpenChange={onOpenChange} isDismissable={!submitting}>
+			<Modal className="max-w-lg overflow-visible p-0">
+			<Dialog className="gap-0">
 				<div className="p-6 pb-4">
-					<DialogHeader>
-						<DialogTitle>Register a Member</DialogTitle>
-						<DialogDescription>
-							Search for a member, then pick a slot.
-						</DialogDescription>
-					</DialogHeader>
+					<Heading slot="title" className="font-semibold text-lg">Register a Member</Heading>
+					<Text slot="description" className="mt-1 text-muted-foreground text-sm">
+						Search for a member, then pick a slot.
+					</Text>
 
 					<div className="mt-4">
 						{selectedMember ? (
@@ -270,21 +261,23 @@ export function AdminRegisterDialog({
 									</p>
 								</div>
 								<Button
-									variant="ghost"
-									size="sm"
-									onClick={() => { setSelectedMember(null); setSelectedSlotId(null); }}
+									variant="quiet"
+									onPress={() => { setSelectedMember(null); setSelectedSlotId(null); }}
 								>
 									Change
 								</Button>
 							</div>
 						) : (
 							<div className="relative">
-								<Input
-									placeholder="Search by name, member ID, or email..."
+								<TextField
+									aria-label="Search members"
+									type="search"
 									value={query}
-									onChange={(e) => setQuery(e.target.value)}
+									onChange={setQuery}
 									autoFocus
-								/>
+								>
+									<Input placeholder="Search by name, member ID, or email..." />
+								</TextField>
 								{query.trim().length >= 2 && (
 									<div className="absolute z-[60] mt-1 w-full rounded-md border bg-popover shadow-md max-h-48 overflow-y-auto">
 										{searching && results.length === 0 ? (
@@ -370,7 +363,7 @@ export function AdminRegisterDialog({
 																		{formatSlotTime(slot.startTime)} – {formatSlotTime(slot.endTime)}
 																	</span>
 																	<span className={`text-xs ${
-																		remaining <= 1 ? "text-yellow-600" : "text-muted-foreground"
+																		remaining <= 1 ? "font-medium text-redwood-shade" : "text-muted-foreground"
 																	}`}>
 																		{remaining} spot{remaining !== 1 ? "s" : ""} left
 																	</span>
@@ -395,19 +388,20 @@ export function AdminRegisterDialog({
 						</p>
 					)}
 					<div className="flex gap-2 sm:shrink-0 sm:ml-auto">
-						<Button variant="outline" className="flex-1 sm:flex-none" onClick={() => onOpenChange(false)}>
+						<Button variant="outline" className="flex-1 sm:flex-none" onPress={() => onOpenChange(false)}>
 							Cancel
 						</Button>
 						<Button
 							className="flex-1 sm:flex-none"
-							onClick={handleSubmit}
-							disabled={!selectedMember || !selectedSlotId || submitting}
+							onPress={handleSubmit}
+							isDisabled={!selectedMember || !selectedSlotId || submitting}
 						>
 							{submitting ? "Registering..." : "Register"}
 						</Button>
 					</div>
 				</div>
-			</DialogContent>
-		</Dialog>
+			</Dialog>
+			</Modal>
+		</ModalOverlay>
 	);
 }
